@@ -1,0 +1,31 @@
+{
+  "members": [
+    {
+      "id": "neo",
+      "libraryAssetId": "shinobi.neo.reference",
+      "archetype": "speed",
+      "climbMul": 1.15,
+      "jumpMul": 1.1,
+      "autoSmashSmall": false,
+      "startingStunCharges": 0
+    },
+    {
+      "id": "kiko",
+      "libraryAssetId": "shinobi.kiko.reference",
+      "archetype": "utility",
+      "climbMul": 1.0,
+      "jumpMul": 1.25,
+      "autoSmashSmall": false,
+      "startingStunCharges": 1
+    },
+    {
+      "id": "benkai",
+      "libraryAssetId": "shinobi.benkai.reference",
+      "archetype": "bruiser",
+      "climbMul": 0.85,
+      "jumpMul": 0.9,
+      "autoSmashSmall": true,
+      "startingStunCharges": 0
+    }
+  ]
+}

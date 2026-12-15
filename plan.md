@@ -1,0 +1,84 @@
+# Implementation Plan: Mam's Club — Pallet Runner (MVP stage)
+
+## 1. Goal
+
+Ship a **playable single-stage arcade vertical slice** (High-Bay Bulk Aisle) with Neo, rolling pill drums, ladders/girders, timer, and a high-score → `CrossUnlock` writer for Shinobi Rx. Consume shared characters from [shinobi-rx-assets](https://github.com/bsommers/shinobi-rx-assets).
+
+## 2. Motivation (Measured)
+
+- Observed: companion game existed only as Gemini prose; no directory, no stage contract, no unlock seam.
+- Expected: contract folder lets an agent scaffold a web arcade (factory 2D/2.5D) without re-reading the HTML export.
+
+## 3. Architecture Changes
+
+```
+Current:  pitch only
+Proposed: pallet-runner/
+            → web arcade scaffold (Canvas2D or factory brawler/platformer-adjacent)
+            → data/stages/*.json (girder graph)
+            → sprites from shinobi-rx-assets character plates (temp) → later pixel sheets
+            → out/unlocks/*.json  → Shinobi cross-progression
+```
+
+## 4. Contracts & Schemas
+
+| Contract | Path |
+|---|---|
+| Stage graph | `contracts/stage.schema.json` |
+| Hazard def | `contracts/hazard.schema.json` |
+| Runner roster | `contracts/runner-cast.schema.json` |
+| Unlock emit | reuses `../shinobi-rx/contracts/cross-progression.schema.json` |
+
+## 5. Global Constraints
+
+- Same shinobi-rx-assets library; do not fork character bibles
+- Photo backgrounds are data (`stages/*/bg.png`); code must run with solid-color placeholder if photo missing
+- Deterministic botplay seed for climb success
+- No dependency on Shinobi Rx binary at runtime — unlock files are JSON drop
+
+## 6. Pre-Build Exhaustive Test Matrix
+
+| ID | Dimension | Scenario | Expected | Tier |
+|---|---|---|---|---|
+| TC-01 | Happy | Stage JSON with 3 tiers + 2 ladders validates | OK | unit |
+| TC-02 | Happy | Bot Neo reaches top in seed=1 under time | `cleared` | system |
+| TC-03 | Boundary | Zero-width girder | Validation error | unit |
+| TC-04 | Negative | Hazard type unknown | Reject load | unit |
+| TC-05 | Idempotency | Same seed scoreboard twice | Identical score JSON | integration |
+| TC-06 | Fault | Missing bg.png | Placeholder bg; play continues | integration |
+| TC-07 | Concurrency | Two unlock writes same key | Last-write-wins or merge by earnedAt | integration |
+
+## 7. Tasks
+
+### Task 1: Scaffold arcade + placeholder stage
+**Produces:** Runnable climb loop with solid bg
+- [ ] Failing TC-01, TC-03, TC-06
+- [ ] Scaffold (prefer factory web template; platformer feel)
+- [ ] Verify smoke
+
+### Task 2: Hazards + roster
+**Produces:** Rolling drums + Neo/Kiko/Benkai selectable
+- [ ] Failing TC-04
+- [ ] Wire `runner-cast` to library asset ids
+- [ ] Verify
+
+### Task 3: Score → cross-progression
+**Produces:** Unlock JSON Shinobi can read
+- [ ] Failing TC-02, TC-05, TC-07
+- [ ] Emit `cross-progression` records
+- [ ] Verify
+
+## 8. Threat & Failure Model
+
+| Threat | Mitigation |
+|---|---|
+| Warehouse photos delayed | Placeholder backgrounds required (TC-06) |
+| Sprite quality from photo plates | Accept as temp; schedule `make-sprites-characters` later |
+| Unlock cheating | Treat unlock files as local/dev until signed saves exist |
+
+## 9. Verification Plan
+
+```bash
+cd ../shinobi-rx-assets  # or: git clone https://github.com/bsommers/shinobi-rx-assets && node tools/library/validate-cli.mjs validate .
+cd ../pallet-runner && scripts/verify.sh   # post-scaffold
+```

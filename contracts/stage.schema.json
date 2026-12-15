@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pallet-runner/contracts/stage.schema.json",
+  "title": "Pallet Runner stage",
+  "type": "object",
+  "required": ["id", "title", "tiers", "ladders", "goal"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,63}$" },
+    "title": { "type": "string", "maxLength": 120 },
+    "bgPath": { "type": "string", "maxLength": 240 },
+    "timeLimitSec": { "type": "number", "minimum": 1 },
+    "tiers": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": ["id", "y", "x", "width"],
+        "properties": {
+          "id": { "type": "string" },
+          "y": { "type": "number" },
+          "x": { "type": "number" },
+          "width": { "type": "number", "exclusiveMinimum": 0 },
+          "slope": { "type": "number" }
+        }
+      }
+    },
+    "ladders": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["fromTier", "toTier", "x"],
+        "properties": {
+          "fromTier": { "type": "string" },
+          "toTier": { "type": "string" },
+          "x": { "type": "number" }
+        }
+      }
+    },
+    "hazards": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "goal": {
+      "type": "object",
+      "required": ["kind", "tierId"],
+      "properties": {
+        "kind": { "enum": ["reach-top", "collect", "switch"] },
+        "tierId": { "type": "string" },
+        "count": { "type": "integer", "minimum": 1 }
+      }
+    }
+  }
+}
