@@ -15,3 +15,5 @@
 
 Shared assets: [bsommers/shinobi-rx-assets](https://github.com/bsommers/shinobi-rx-assets).  
 Main game: [bsommers/shinobi-rx](https://github.com/bsommers/shinobi-rx).
+
+License: [Apache-2.0](LICENSE).
