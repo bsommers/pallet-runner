@@ -50,11 +50,11 @@ Proposed: pallet-runner/
 
 ## 7. Tasks
 
-### Task 1: Scaffold arcade + placeholder stage
+### Task 1: Scaffold arcade + placeholder stage — DONE
 **Produces:** Runnable climb loop with solid bg
-- [ ] Failing TC-01, TC-03, TC-06
-- [ ] Scaffold (prefer factory web template; platformer feel)
-- [ ] Verify smoke
+- [x] Failing-then-passing TC-01, TC-03, TC-06 (`test/levels/level.test.mjs`, `test/ui/background.test.mjs`)
+- [x] Scaffold (`factory new --web --solo`, merged in; no genre overlay — plain climb loop on `src/lib/platformer-physics.js`)
+- [x] Verify smoke (`npm run verify` green: unit/system tests, stage validation, botplay, menu smoke)
 
 ### Task 2: Hazards + roster
 **Produces:** Rolling drums + Neo/Kiko/Benkai selectable

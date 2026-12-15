@@ -9,3 +9,5 @@ build/
 .env
 .env.*
 .DS_Store
+.tracker/
+assets-cache/

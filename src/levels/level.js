@@ -1,0 +1,112 @@
+// Stage contract for Pallet Runner. Mirrors contracts/stage.schema.json (the source of truth lives
+// in the pallet-runner repo root; this module is the runtime's own copy of the same rules so
+// tools/validate-level.mjs and the browser agree without a JSON-Schema dependency).
+//
+// Shape: { id, title, bgPath?, timeLimitSec?, tiers:[{id,y,x,width,slope?}], ladders:[{fromTier,toTier,x}],
+//          hazards?:[string], goal:{kind,tierId,count?} }
+// tiers/ladders use canvas (y-down) coordinates: smaller y = higher up = closer to the goal.
+
+const ID_RE = /^[a-z][a-z0-9-]{0,63}$/;
+const GOAL_KINDS = new Set(['reach-top', 'collect', 'switch']);
+const ALLOWED_TOP_KEYS = new Set(['id', 'title', 'bgPath', 'timeLimitSec', 'tiers', 'ladders', 'hazards', 'goal']);
+
+const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
+
+/** Validate a stage def against the contract. Returns { ok, errors }. Never throws. */
+export function validateLevel(def) {
+  const errors = [];
+  if (!isObj(def)) return { ok: false, errors: ['stage must be a JSON object'] };
+
+  for (const k of Object.keys(def)) if (!ALLOWED_TOP_KEYS.has(k)) errors.push(`unknown top-level field "${k}"`);
+
+  if (typeof def.id !== 'string' || !ID_RE.test(def.id)) errors.push('id must match ^[a-z][a-z0-9-]{0,63}$');
+  if (typeof def.title !== 'string' || !def.title || def.title.length > 120) errors.push('title must be a non-empty string (<=120 chars)');
+  if (def.bgPath !== undefined && (typeof def.bgPath !== 'string' || def.bgPath.length > 240)) errors.push('bgPath must be a string (<=240 chars)');
+  if (def.timeLimitSec !== undefined && !(isNum(def.timeLimitSec) && def.timeLimitSec >= 1)) errors.push('timeLimitSec must be a number >= 1');
+
+  const tiers = def.tiers;
+  const tierIds = new Set();
+  if (!Array.isArray(tiers) || tiers.length < 2) {
+    errors.push('tiers must be an array with at least 2 entries');
+  } else {
+    tiers.forEach((t, i) => {
+      if (!isObj(t)) { errors.push(`tiers[${i}] must be an object`); return; }
+      if (typeof t.id !== 'string' || !t.id) errors.push(`tiers[${i}].id must be a non-empty string`);
+      else { if (tierIds.has(t.id)) errors.push(`tiers[${i}].id "${t.id}" is duplicated`); tierIds.add(t.id); }
+      if (!isNum(t.y)) errors.push(`tiers[${i}].y must be a number`);
+      if (!isNum(t.x)) errors.push(`tiers[${i}].x must be a number`);
+      // TC-03: zero (or negative) width is a boundary violation, not a happy-path stage.
+      if (!(isNum(t.width) && t.width > 0)) errors.push(`tiers[${i}].width must be a number > 0 (got ${t.width})`);
+      if (t.slope !== undefined && !isNum(t.slope)) errors.push(`tiers[${i}].slope must be a number`);
+    });
+  }
+
+  const ladders = def.ladders;
+  if (ladders !== undefined && !Array.isArray(ladders)) errors.push('ladders must be an array');
+  else {
+    (ladders ?? []).forEach((l, i) => {
+      if (!isObj(l)) { errors.push(`ladders[${i}] must be an object`); return; }
+      if (typeof l.fromTier !== 'string' || !l.fromTier) errors.push(`ladders[${i}].fromTier must be a non-empty string`);
+      else if (tierIds.size && !tierIds.has(l.fromTier)) errors.push(`ladders[${i}].fromTier "${l.fromTier}" is not a known tier id`);
+      if (typeof l.toTier !== 'string' || !l.toTier) errors.push(`ladders[${i}].toTier must be a non-empty string`);
+      else if (tierIds.size && !tierIds.has(l.toTier)) errors.push(`ladders[${i}].toTier "${l.toTier}" is not a known tier id`);
+      if (!isNum(l.x)) errors.push(`ladders[${i}].x must be a number`);
+    });
+  }
+
+  if (def.hazards !== undefined) {
+    if (!Array.isArray(def.hazards) || def.hazards.some((h) => typeof h !== 'string')) errors.push('hazards must be an array of strings');
+  }
+
+  if (!isObj(def.goal)) errors.push('goal must be an object');
+  else {
+    if (!GOAL_KINDS.has(def.goal.kind)) errors.push(`goal.kind must be one of ${[...GOAL_KINDS].join('|')}`);
+    if (typeof def.goal.tierId !== 'string' || !def.goal.tierId) errors.push('goal.tierId must be a non-empty string');
+    else if (tierIds.size && !tierIds.has(def.goal.tierId)) errors.push(`goal.tierId "${def.goal.tierId}" is not a known tier id`);
+    if (def.goal.count !== undefined && !(Number.isInteger(def.goal.count) && def.goal.count >= 1)) errors.push('goal.count must be an integer >= 1');
+  }
+
+  return { ok: errors.length === 0, errors };
+}
+
+/** Tiers sorted bottom-to-top (largest y, i.e. lowest on screen, first). */
+export function sortedTiers(stage) {
+  return [...stage.tiers].sort((a, b) => b.y - a.y);
+}
+
+/**
+ * Convert a validated stage into a src/lib/platformer-physics.js world plus render-friendly tiers/ladders.
+ * groundY is the lowest tier's y (a full-width safety net so the player never falls off the stage).
+ */
+export function stageToWorld(stage) {
+  const tiers = sortedTiers(stage);
+  const groundY = tiers[0]?.y ?? 0;
+  const platforms = tiers.map((t) => ({ id: t.id, x: t.x + t.width / 2, y: t.y, w: t.width }));
+  const byId = Object.fromEntries(tiers.map((t) => [t.id, t]));
+  const ladders = (stage.ladders ?? []).map((l) => {
+    const a = byId[l.fromTier], b = byId[l.toTier];
+    const top = Math.min(a.y, b.y), bottom = Math.max(a.y, b.y);
+    return { x: l.x, top, bottom, w: 10, fromTier: l.fromTier, toTier: l.toTier };
+  });
+  const world = { groundY, platforms, ladders };
+  return { world, tiers, ladders };
+}
+
+/** Bundled with the runtime so the browser never needs a fetch() for the default stage (see docs/LEARNINGS.md). */
+export const DEFAULT_STAGE = Object.freeze(JSON.parse(JSON.stringify({
+  id: 'high-bay-bulk-aisle',
+  title: 'High-Bay Bulk Aisle',
+  timeLimitSec: 60,
+  tiers: [
+    { id: 'ground', y: 480, x: 40, width: 880 },
+    { id: 'mid', y: 320, x: 120, width: 400 },
+    { id: 'top', y: 160, x: 300, width: 300 },
+  ],
+  ladders: [
+    { fromTier: 'ground', toTier: 'mid', x: 300 },
+    { fromTier: 'mid', toTier: 'top', x: 400 },
+  ],
+  hazards: [],
+  goal: { kind: 'reach-top', tierId: 'top' },
+})));
