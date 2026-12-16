@@ -1,0 +1,7 @@
+{
+  "id": "pill-drum-a",
+  "kind": "pill-drum",
+  "speed": 70,
+  "damage": 1,
+  "smashable": true
+}

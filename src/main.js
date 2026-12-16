@@ -5,21 +5,26 @@
 // menu:begin
 import { createStartMenu, DEFAULT_OPTIONS } from './ui/startmenu.js';
 // menu:end
-import { loadSettings, saveSettings } from './core/settings.js';
+import { loadSettings, saveSettings, extendSettings } from './core/settings.js';
 import { createBus } from './core/events.js';
 import { DT } from './core/defs.js';
 import { createTouch } from './ui/touch.js';
 import { createGame, DEFAULT_STAGE } from './sim/game.js';
 import { createBot } from './sim/autopilot.js';
 import { createBackground, drawBackground } from './ui/background.js';
+import { DEFAULT_CAST } from './core/cast.js';
+
+const CAST_COLOR = { neo: '#fc0', kiko: '#6cf', benkai: '#f66' }; // placeholder art (plan.md §7 Task 2 #4): colored rects tagged by cast id until plates install
 
 const c = document.getElementById('game'), g2 = c.getContext('2d');
 const params = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
 const autostart = params.get('autostart') === '1';
 const seedParam = Number(params.get('seed'));
+const castParam = DEFAULT_CAST.members.some((m) => m.id === params.get('cast')) ? params.get('cast') : null;
 
+extendSettings({ cast: DEFAULT_CAST.members[0].id }); // registers the 'cast' settings key's default before the first loadSettings()
 let settings = loadSettings();
-let game = null, bot = null, seed = 1, started = false, acc = 0, last = 0;
+let game = null, bot = null, seed = 1, castId = DEFAULT_CAST.members[0].id, started = false, acc = 0, last = 0;
 let menu = null; // start/pause menu handle (see docs/MENU.md); stays null without a menu
 let bg = null; // current stage background handle (src/ui/background.js); placeholder until a bg.png exists (TC-06)
 const keys = new Set();
@@ -35,8 +40,9 @@ function publish(gm, sd) {
 
 function startGame(opts = {}) {
   seed = Number.isFinite(opts.seed) && opts.seed > 0 ? opts.seed : (Date.now() % 100000) + 1;
+  castId = castParam ?? opts.castId ?? settings.cast ?? DEFAULT_CAST.members[0].id;
   const stage = DEFAULT_STAGE;
-  game = createGame({ seed, level: stage, bus });
+  game = createGame({ seed, level: stage, bus, castId });
   bot = opts.bot ? createBot({ skill: 1, seed }) : null;
   bg = createBackground(stage.bgPath); // undefined bgPath -> placeholder immediately (TC-06)
   acc = 0; started = true;
@@ -64,11 +70,19 @@ function draw() {
   for (const l of s.ladders) { g2.beginPath(); g2.moveTo(l.x, l.top); g2.lineTo(l.x, l.bottom); g2.stroke(); }
   // Goal marker.
   if (s.goalTier) { g2.fillStyle = '#3a3'; g2.fillRect(s.goalTier.x + s.goalTier.width - 24, s.goalTier.y - 30, 20, 24); }
-  // Neo (placeholder rectangle until shinobi-rx-assets sprites land).
-  g2.fillStyle = '#fc0'; g2.fillRect(s.player.x - 8, s.player.y - 28, 16, 28);
+  // Rolling pill drums (placeholder rects tagged by hazardId until shinobi-rx-assets sprites land).
+  for (const h of s.hazards) {
+    g2.fillStyle = h.smashable ? '#c8963c' : '#8a3030';
+    g2.fillRect(h.x - h.w / 2, h.y - h.h, h.w, h.h);
+  }
+  // Cast member (placeholder rectangle until shinobi-rx-assets sprites land; colored + tagged by cast id).
+  g2.fillStyle = CAST_COLOR[s.cast?.id] ?? '#fc0';
+  g2.fillRect(s.player.x - 8, s.player.y - 28, 16, 28);
   g2.fillStyle = '#fff'; g2.font = '16px monospace';
+  const stun = s.player.stunned ? ' STUNNED' : '';
+  const charges = s.cast?.stunCharges ? ` stun×${s.cast.stunCharges}` : '';
   const status = s.outcome ? '  ' + (s.outcome.win ? 'CLEARED' : s.outcome.reason.toUpperCase()) + ' - press R' : '';
-  g2.fillText(`t=${s.t.toFixed(1)}${status}`, 12, c.height - 12);
+  g2.fillText(`t=${s.t.toFixed(1)} [${s.cast?.id ?? ''}]${charges}${stun}${status}`, 12, c.height - 12);
 }
 
 function frame(now) {
@@ -99,7 +113,10 @@ if (autostart) {
     tagline: 'climb the high-bay aisle',
     // logo: 'assets/logo.png', levels: ['a','b'], titles: { a: 'First' }, items: ['resume','play','options','quit'], onExit: () => window.close(),
     controls: [['W A S D / Arrows', 'Move / Climb'], ['Space', 'Jump'], ['R', 'Restart'], ['Esc / P / pause button', 'Pause / resume']],
-    options: [...DEFAULT_OPTIONS],
+    options: [...DEFAULT_OPTIONS, {
+      type: 'choice', key: 'cast', label: 'Runner',
+      values: DEFAULT_CAST.members.map((m) => [m.id, m.id[0].toUpperCase() + m.id.slice(1)]),
+    }],
     getSettings: () => settings,
     onSettings: (s) => { settings = s; saveSettings(s); },
     onPlay: () => { startGame(); menu.close(true); },

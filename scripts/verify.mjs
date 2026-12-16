@@ -30,6 +30,11 @@ if (existsSync(join(root, 'src/lore/lore.json'))) {
   if (run(process.execPath, ['tools/validate-lore.mjs']).status) process.exit(1);
 }
 
+if (existsSync(join(root, 'data/runner-cast.json')) && existsSync(join(root, 'tools/validate-cast.mjs'))) {
+  console.log('== validate cast ==');
+  if (run(process.execPath, ['tools/validate-cast.mjs']).status) process.exit(1);
+}
+
 // Pallet Runner's stage data is contract-owned under data/stages/ (contracts/stage.schema.json), not src/levels/.
 const levelsDir = join(root, 'data/stages');
 const levels = existsSync(levelsDir)

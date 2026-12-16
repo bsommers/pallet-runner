@@ -21,7 +21,20 @@
           "y": { "type": "number" },
           "x": { "type": "number" },
           "width": { "type": "number", "exclusiveMinimum": 0 },
-          "slope": { "type": "number" }
+          "slope": { "type": "number" },
+          "spawnPorts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["hazardId", "x"],
+              "properties": {
+                "hazardId": { "type": "string" },
+                "x": { "type": "number" },
+                "dir": { "enum": [-1, 1] },
+                "range": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }
+              }
+            }
+          }
         }
       }
     },

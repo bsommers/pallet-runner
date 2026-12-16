@@ -56,11 +56,11 @@ Proposed: pallet-runner/
 - [x] Scaffold (`factory new --web --solo`, merged in; no genre overlay — plain climb loop on `src/lib/platformer-physics.js`)
 - [x] Verify smoke (`npm run verify` green: unit/system tests, stage validation, botplay, menu smoke)
 
-### Task 2: Hazards + roster
+### Task 2: Hazards + roster — DONE
 **Produces:** Rolling drums + Neo/Kiko/Benkai selectable
-- [ ] Failing TC-04
-- [ ] Wire `runner-cast` to library asset ids
-- [ ] Verify
+- [x] Failing-then-passing TC-04 (`test/levels/hazards.test.mjs`; unknown hazard id/kind rejects stage load via `resolveStageHazards`/`validateLevel`)
+- [x] Wire `runner-cast` to library asset ids (`src/core/cast.js`; `tools/validate-cast.mjs` confirms each `libraryAssetId` resolves in `../assets-library` when that sibling repo is checked out)
+- [x] Verify (`npm run verify` green: unit/system tests including hazard + cast contract tests, lore, cast validation, stage validation, botplay 5/5, menu smoke)
 
 ### Task 3: Score → cross-progression
 **Produces:** Unlock JSON Shinobi can read

@@ -2,9 +2,13 @@
 // in the pallet-runner repo root; this module is the runtime's own copy of the same rules so
 // tools/validate-level.mjs and the browser agree without a JSON-Schema dependency).
 //
-// Shape: { id, title, bgPath?, timeLimitSec?, tiers:[{id,y,x,width,slope?}], ladders:[{fromTier,toTier,x}],
+// Shape: { id, title, bgPath?, timeLimitSec?, tiers:[{id,y,x,width,slope?,spawnPorts?}], ladders:[{fromTier,toTier,x}],
 //          hazards?:[string], goal:{kind,tierId,count?} }
 // tiers/ladders use canvas (y-down) coordinates: smaller y = higher up = closer to the goal.
+// spawnPorts (per tier): [{hazardId, x, dir?:-1|1, range?:[minX,maxX]}] — where each hazard id roams on
+// that girder; hazardId must resolve in the hazard catalog (see ./hazards.js). TC-04 (unknown hazard id
+// or kind -> reject) is enforced here via resolveStageHazards().
+import { resolveStageHazards } from './hazards.js';
 
 const ID_RE = /^[a-z][a-z0-9-]{0,63}$/;
 const GOAL_KINDS = new Set(['reach-top', 'collect', 'switch']);
@@ -13,8 +17,8 @@ const ALLOWED_TOP_KEYS = new Set(['id', 'title', 'bgPath', 'timeLimitSec', 'tier
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 
-/** Validate a stage def against the contract. Returns { ok, errors }. Never throws. */
-export function validateLevel(def) {
+/** Validate a stage def against the contract. `catalog` defaults to the bundled hazard catalog (TC-04). Never throws. */
+export function validateLevel(def, catalog) {
   const errors = [];
   if (!isObj(def)) return { ok: false, errors: ['stage must be a JSON object'] };
 
@@ -39,6 +43,20 @@ export function validateLevel(def) {
       // TC-03: zero (or negative) width is a boundary violation, not a happy-path stage.
       if (!(isNum(t.width) && t.width > 0)) errors.push(`tiers[${i}].width must be a number > 0 (got ${t.width})`);
       if (t.slope !== undefined && !isNum(t.slope)) errors.push(`tiers[${i}].slope must be a number`);
+      if (t.spawnPorts !== undefined) {
+        if (!Array.isArray(t.spawnPorts)) errors.push(`tiers[${i}].spawnPorts must be an array`);
+        else t.spawnPorts.forEach((p, j) => {
+          if (!isObj(p)) { errors.push(`tiers[${i}].spawnPorts[${j}] must be an object`); return; }
+          if (typeof p.hazardId !== 'string' || !p.hazardId) errors.push(`tiers[${i}].spawnPorts[${j}].hazardId must be a non-empty string`);
+          if (!isNum(p.x)) errors.push(`tiers[${i}].spawnPorts[${j}].x must be a number`);
+          if (p.dir !== undefined && p.dir !== -1 && p.dir !== 1) errors.push(`tiers[${i}].spawnPorts[${j}].dir must be -1 or 1`);
+          if (p.range !== undefined) {
+            if (!(Array.isArray(p.range) && p.range.length === 2 && p.range.every(isNum) && p.range[0] < p.range[1])) {
+              errors.push(`tiers[${i}].spawnPorts[${j}].range must be [min,max] numbers with min < max`);
+            }
+          }
+        });
+      }
     });
   }
 
@@ -57,6 +75,12 @@ export function validateLevel(def) {
 
   if (def.hazards !== undefined) {
     if (!Array.isArray(def.hazards) || def.hazards.some((h) => typeof h !== 'string')) errors.push('hazards must be an array of strings');
+  }
+
+  // TC-04: an unknown hazard id (not in the catalog), or a catalog entry with an unrecognised kind, rejects the load.
+  if (!errors.some((e) => e.startsWith('hazards must be') || /spawnPorts\[\d+\]\.hazardId/.test(e))) {
+    const hz = resolveStageHazards(def, catalog);
+    if (!hz.ok) errors.push(...hz.errors);
   }
 
   if (!isObj(def.goal)) errors.push('goal must be an object');
@@ -99,14 +123,14 @@ export const DEFAULT_STAGE = Object.freeze(JSON.parse(JSON.stringify({
   title: 'High-Bay Bulk Aisle',
   timeLimitSec: 60,
   tiers: [
-    { id: 'ground', y: 480, x: 40, width: 880 },
-    { id: 'mid', y: 320, x: 120, width: 400 },
+    { id: 'ground', y: 480, x: 40, width: 880, spawnPorts: [{ hazardId: 'pill-drum-b', x: 700, dir: 1, range: [700, 860] }] },
+    { id: 'mid', y: 320, x: 120, width: 400, spawnPorts: [{ hazardId: 'pill-drum-a', x: 340, dir: 1, range: [260, 440] }] },
     { id: 'top', y: 160, x: 300, width: 300 },
   ],
   ladders: [
     { fromTier: 'ground', toTier: 'mid', x: 300 },
     { fromTier: 'mid', toTier: 'top', x: 400 },
   ],
-  hazards: [],
+  hazards: ['pill-drum-a', 'pill-drum-b'],
   goal: { kind: 'reach-top', tierId: 'top' },
 })));

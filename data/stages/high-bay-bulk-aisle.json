@@ -3,14 +3,14 @@
   "title": "High-Bay Bulk Aisle",
   "timeLimitSec": 60,
   "tiers": [
-    { "id": "ground", "y": 480, "x": 40, "width": 880 },
-    { "id": "mid", "y": 320, "x": 120, "width": 400 },
+    { "id": "ground", "y": 480, "x": 40, "width": 880, "spawnPorts": [{ "hazardId": "pill-drum-b", "x": 700, "dir": 1, "range": [700, 860] }] },
+    { "id": "mid", "y": 320, "x": 120, "width": 400, "spawnPorts": [{ "hazardId": "pill-drum-a", "x": 340, "dir": 1, "range": [260, 440] }] },
     { "id": "top", "y": 160, "x": 300, "width": 300 }
   ],
   "ladders": [
     { "fromTier": "ground", "toTier": "mid", "x": 300 },
     { "fromTier": "mid", "toTier": "top", "x": 400 }
   ],
-  "hazards": [],
+  "hazards": ["pill-drum-a", "pill-drum-b"],
   "goal": { "kind": "reach-top", "tierId": "top" }
 }
