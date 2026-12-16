@@ -1,0 +1,12 @@
+{
+  "sourceGame": "pallet-runner",
+  "key": "high-bay-bulk-aisle.cleared.neo",
+  "kind": "cosmetic",
+  "payload": {
+    "stageId": "high-bay-bulk-aisle",
+    "characterId": "neo",
+    "score": 919,
+    "seed": 1
+  },
+  "earnedAt": "2026-01-01T00:00:00.000Z"
+}

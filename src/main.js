@@ -13,6 +13,8 @@ import { createGame, DEFAULT_STAGE } from './sim/game.js';
 import { createBot } from './sim/autopilot.js';
 import { createBackground, drawBackground } from './ui/background.js';
 import { DEFAULT_CAST } from './core/cast.js';
+import { buildUnlock } from './core/cross-progression.js';
+import { writeUnlock, makeDownloadFsAdapter } from './core/unlock-writer.js';
 
 const CAST_COLOR = { neo: '#fc0', kiko: '#6cf', benkai: '#f66' }; // placeholder art (plan.md §7 Task 2 #4): colored rects tagged by cast id until plates install
 
@@ -25,6 +27,7 @@ const castParam = DEFAULT_CAST.members.some((m) => m.id === params.get('cast')) 
 extendSettings({ cast: DEFAULT_CAST.members[0].id }); // registers the 'cast' settings key's default before the first loadSettings()
 let settings = loadSettings();
 let game = null, bot = null, seed = 1, castId = DEFAULT_CAST.members[0].id, started = false, acc = 0, last = 0;
+let unlockWritten = false; // guards the one-shot download below from firing on every frame while outcome stays 'win'
 let menu = null; // start/pause menu handle (see docs/MENU.md); stays null without a menu
 let bg = null; // current stage background handle (src/ui/background.js); placeholder until a bg.png exists (TC-06)
 const keys = new Set();
@@ -45,8 +48,22 @@ function startGame(opts = {}) {
   game = createGame({ seed, level: stage, bus, castId });
   bot = opts.bot ? createBot({ skill: 1, seed }) : null;
   bg = createBackground(stage.bgPath); // undefined bgPath -> placeholder immediately (TC-06)
-  acc = 0; started = true;
+  acc = 0; started = true; unlockWritten = false;
   publish(game, seed);
+}
+
+// plan.md §7 Task 3: on a cleared stage, drop a cross-progression unlock for Shinobi Rx. In the browser
+// there is no writable filesystem, so this triggers a same-shape JSON download (makeDownloadFsAdapter)
+// instead of a real file write (see tools/write-unlock.mjs for the Node-side equivalent used by botplay).
+// Best-effort and non-fatal: a failure here must never interrupt play or the win screen.
+function maybeWriteUnlock(gm, sd, cast) {
+  if (unlockWritten || !gm.outcome?.win) return;
+  unlockWritten = true;
+  try {
+    const snap = gm.snapshot();
+    const record = buildUnlock({ stageId: snap.stageId, characterId: cast, score: gm.score, seed: sd });
+    writeUnlock('out/unlocks', record, makeDownloadFsAdapter());
+  } catch (e) { console.warn('unlock write failed (non-fatal):', e.message || e); }
 }
 
 function input() {
@@ -90,6 +107,7 @@ function frame(now) {
     acc = Math.min(acc + (now - last) / 1000, 0.25); // clamp: a background tab must not fast-forward the sim
     while (acc >= DT && !game.outcome) { game.update(DT, input()); acc -= DT; }
   }
+  if (game) maybeWriteUnlock(game, seed, castId);
   last = now; draw();
   requestAnimationFrame(frame);
 }

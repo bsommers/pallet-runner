@@ -113,7 +113,9 @@ function wrap(s, bus) {
       tiers: s.tiers, ladders: s.ladders, goalTier: s.goalTier,
       hazards: s.hazards.filter((e) => !e.dead).map((e) => ({ x: e.x, y: e.y, w: e.w, h: e.h, kind: e.kind, hazardId: e.hazardId, smashable: !!e.smashable })),
       cast: { id: s.castId, stunCharges: s.stunCharges, autoSmashSmall: s.autoSmashSmall },
-      timeLimitSec: s.timeLimitSec, bgPath: s.bgPath, outcome: s.outcome,
+      // stageId: plan.md §7 Task 3's unlock writer keys a record by (stageId, castId) on win; exposed here
+      // so callers (main.js, tools/write-unlock.mjs) never need to re-read the stage def just for its id.
+      stageId: s.stageId, timeLimitSec: s.timeLimitSec, bgPath: s.bgPath, outcome: s.outcome,
     }),
     clone: () => wrap(structuredClone(s), null), // events off: the bot's lookahead must not fire sounds
     get t() { return s.t; }, get score() { return s.score; }, get outcome() { return s.outcome; }, get ticks() { return s.ticks; },

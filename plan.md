@@ -62,11 +62,18 @@ Proposed: pallet-runner/
 - [x] Wire `runner-cast` to library asset ids (`src/core/cast.js`; `tools/validate-cast.mjs` confirms each `libraryAssetId` resolves in `../assets-library` when that sibling repo is checked out)
 - [x] Verify (`npm run verify` green: unit/system tests including hazard + cast contract tests, lore, cast validation, stage validation, botplay 5/5, menu smoke)
 
-### Task 3: Score → cross-progression
+### Task 3: Score → cross-progression — DONE
 **Produces:** Unlock JSON Shinobi can read
-- [ ] Failing TC-02, TC-05, TC-07
-- [ ] Emit `cross-progression` records
-- [ ] Verify
+- [x] Failing-then-passing TC-02, TC-05, TC-07 (`test/system/unlock-system.test.mjs`: TC-02, TC-05;
+      `test/core/unlock-writer.test.mjs`: TC-07)
+- [x] Emit `cross-progression` records (`src/core/cross-progression.js`'s `buildUnlock`/`validateUnlock`,
+      a runtime mirror of `../shinobi-rx/contracts/cross-progression.schema.json`; written via
+      `src/core/unlock-writer.js`'s `writeUnlock` to `out/unlocks/<key>.json`, last-write-wins per key —
+      see that file's docblock for why merge-by-earnedAt was not chosen. Node path: `tools/write-unlock.mjs`
+      (real fs, `src/core/unlock-writer-node.js`). Browser path: `src/main.js` on a live win, via a Blob
+      download (`makeDownloadFsAdapter`) — no Shinobi Rx binary dependency at runtime)
+- [x] Verify (`npm run verify` green: unit/system tests including TC-02/05/07, lore, cast validation, stage
+      validation, botplay 5/5, unlock emit + schema validation per stage, menu smoke)
 
 ## 8. Threat & Failure Model
 

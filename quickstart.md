@@ -40,3 +40,23 @@ on the URL (overrides the menu choice; useful for smoke tests). The roster is `d
 (contract: `contracts/runner-cast.schema.json`), wired to `shinobi-rx-assets` character plates via
 `libraryAssetId`; until those plates are installed in this project the browser draws each runner and drum
 as a colored placeholder rectangle (see `src/main.js`).
+
+## Cross-progression unlocks (Task 3)
+
+Clearing a stage emits a `cross-progression` unlock JSON for Shinobi Rx — a runtime mirror of
+`../shinobi-rx/contracts/cross-progression.schema.json` lives at `src/core/cross-progression.js`
+(`buildUnlock`/`validateUnlock`), so this repo never needs the Shinobi Rx binary (or AJV) to build or test.
+One unlock per (stage, character), key `<stageId>.cleared.<characterId>`, `kind: "cosmetic"`.
+
+- **Node** (botplay/tools): `src/core/unlock-writer.js`'s `writeUnlock()` with the real-fs adapter from
+  `src/core/unlock-writer-node.js` drops `out/unlocks/<key>.json` (gitignored — never committed). Try it:
+  `node tools/write-unlock.mjs --level high-bay-bulk-aisle --seed 1 --cast neo` runs the stage headlessly
+  with the reference bot and writes the file on a win. `npm run verify`'s `== unlock emit ==` step runs this
+  for every shipped stage and fails if the printed record isn't schema-valid.
+- **Browser**: on a live win, `src/main.js` calls the same `buildUnlock`/`writeUnlock` pair with
+  `makeDownloadFsAdapter()` instead — there's no writable filesystem in a web page, so "writing" triggers a
+  same-shape JSON download named after the unlock's key.
+- **Same key twice = last-write-wins**: the file name is the key, so a later clear simply overwrites the
+  earlier file outright (no merge-by-earnedAt). See `src/core/unlock-writer.js`'s docblock and TC-07
+  (`test/core/unlock-writer.test.mjs`) for the reasoning and the test.
+- See `test/fixtures/sample-unlock.json` for an example of the written shape.

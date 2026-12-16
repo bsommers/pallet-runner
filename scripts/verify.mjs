@@ -61,6 +61,23 @@ if (levels.length) {
       }
     }
   }
+  // plan.md §7 Task 3: a cleared stage must emit a schema-valid cross-progression unlock
+  // (contracts/cross-progression.schema.json, mirrored at src/core/cross-progression.js).
+  if (existsSync(join(root, 'tools/write-unlock.mjs')) && existsSync(join(root, 'src/core/cross-progression.js'))) {
+    console.log('== unlock emit (cross-progression) ==');
+    for (const f of levels) {
+      const id = basename(f, '.json');
+      const u = run(process.execPath, ['tools/write-unlock.mjs', '--level', id, '--seed', '1'], { inherit: false });
+      if (u.status !== 0) {
+        console.error(`VERIFY FAILED: write-unlock level ${id} exited ${u.status}\n${u.stdout}${u.stderr}`);
+        process.exit(1);
+      }
+      const last = u.stdout.trim().split('\n').pop();
+      let record;
+      try { record = JSON.parse(last); } catch (e) { console.error(`VERIFY FAILED: write-unlock level ${id} did not print a JSON record: ${e.message}`); process.exit(1); }
+      console.log(`-- ${id}: wrote ${record.key} (${record.kind})`);
+    }
+  }
 }
 if (existsSync(join(root, 'src/ui/startmenu.js')) && existsSync(join(root, 'tools/menu-smoke.mjs'))) {
   console.log('== menu click-through ==');
