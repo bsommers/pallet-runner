@@ -4,6 +4,7 @@
 
 | Doc | Role |
 |---|---|
+| [docs/TESTING.md](docs/TESTING.md) | Playtest guide: launch, controls, what to report |
 | [spec.md](spec.md) | What/why |
 | [plan.md](plan.md) | Contract-first plan |
 | [research.md](research.md) | Runtime options |
