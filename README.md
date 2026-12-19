@@ -2,9 +2,13 @@
 
 **High-Rack Havoc** — Donkey Kong–style warehouse arcade companion to Shinobi Rx.
 
+**Play it and browse the docs:** https://bsommers.github.io/pallet-runner/ ([play directly](https://bsommers.github.io/pallet-runner/play/))
+
 | Doc | Role |
 |---|---|
 | [docs/TESTING.md](docs/TESTING.md) | Playtest guide: launch, controls, what to report |
+| [docs/architecture.md](docs/architecture.md) | Layers, game loop, cross-progression seam |
+| [docs/README.md](docs/README.md) | Docs index + how to rebuild the Pages site |
 | [spec.md](spec.md) | What/why |
 | [plan.md](plan.md) | Contract-first plan |
 | [research.md](research.md) | Runtime options |

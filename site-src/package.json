@@ -1,0 +1,31 @@
+{
+  "name": "pallet-runner-site",
+  "private": true,
+  "type": "module",
+  "description": "Build tooling for the Pallet Runner GitHub Pages site (docs/)",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "build": "node build.mjs",
+    "sync": "node sync.mjs",
+    "smoke": "node smoke.mjs",
+    "shots": "node shots.mjs"
+  },
+  "dependencies": {
+    "dompurify": "3.5.1",
+    "github-markdown-css": "5.9.0",
+    "highlight.js": "11.13.0",
+    "katex": "0.18.11",
+    "marked": "15.0.12",
+    "marked-alert": "2.1.2",
+    "marked-footnote": "1.4.0",
+    "marked-gfm-heading-id": "4.1.5",
+    "marked-highlight": "2.2.4",
+    "marked-katex-extension": "5.1.13",
+    "mermaid": "13.0.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright": "1.65.2",
+    "typescript": "5.9.3"
+  }
+}

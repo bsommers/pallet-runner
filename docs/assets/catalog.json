@@ -1,0 +1,524 @@
+{
+  "repo": "bsommers/pallet-runner",
+  "branch": "main",
+  "version": "0.1.0",
+  "engine": "Web Canvas2D",
+  "license": "Apache-2.0",
+  "counts": {
+    "cast": 3,
+    "stage": 1,
+    "hazard": 2,
+    "contract": 3,
+    "test": 7,
+    "tool": 32
+  },
+  "entries": [
+    {
+      "category": "cast",
+      "id": "neo",
+      "title": "Neo — The Silent Extraction Specialist",
+      "summary": "balanced/speed; fast ladders + double-jump. climb ×1.15, jump ×1.1.",
+      "tags": [
+        "speed",
+        "playable"
+      ],
+      "image": "assets/cast/neo.jpg",
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/data/runner-cast.json"
+    },
+    {
+      "category": "cast",
+      "id": "kiko",
+      "title": "Kiko — The Herbologist Bomber",
+      "summary": "utility/jump; floaty jump + free smoke-bomb stun. climb ×1, jump ×1.25, 1 stun charge.",
+      "tags": [
+        "utility",
+        "playable"
+      ],
+      "image": "assets/cast/kiko.jpg",
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/data/runner-cast.json"
+    },
+    {
+      "category": "cast",
+      "id": "benkai",
+      "title": "Benkai — The Heavy Courier",
+      "summary": "heavy/bruiser; slow climb, smashes small barrels on contact. climb ×0.85, jump ×0.9, smashes small drums.",
+      "tags": [
+        "bruiser",
+        "playable"
+      ],
+      "image": "assets/cast/benkai.jpg",
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/data/runner-cast.json"
+    },
+    {
+      "category": "stage",
+      "id": "high-bay-bulk-aisle",
+      "title": "High-Bay Bulk Aisle",
+      "summary": "3 tiers, 2 ladders, 2 hazard types, goal reach-top in 60s",
+      "tags": [
+        "stage",
+        "goal:reach-top",
+        "pill-drum-a",
+        "pill-drum-b"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/data/stages/high-bay-bulk-aisle.json"
+    },
+    {
+      "category": "hazard",
+      "id": "pill-drum-a",
+      "title": "pill-drum-a",
+      "summary": "pill-drum: speed 70, damage 1, smashable",
+      "tags": [
+        "pill-drum",
+        "smashable"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/data/hazards/pill-drum-a.json"
+    },
+    {
+      "category": "hazard",
+      "id": "pill-drum-b",
+      "title": "pill-drum-b",
+      "summary": "pill-drum: speed 55, damage 1, not smashable",
+      "tags": [
+        "pill-drum",
+        "solid"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/data/hazards/pill-drum-b.json"
+    },
+    {
+      "category": "contract",
+      "id": "hazard",
+      "title": "Pallet Runner hazard definition",
+      "summary": "JSON Schema: contracts/hazard.schema.json",
+      "tags": [
+        "schema"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/contracts/hazard.schema.json"
+    },
+    {
+      "category": "contract",
+      "id": "runner-cast",
+      "title": "Arcade-selectable cast",
+      "summary": "JSON Schema: contracts/runner-cast.schema.json",
+      "tags": [
+        "schema"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/contracts/runner-cast.schema.json"
+    },
+    {
+      "category": "contract",
+      "id": "stage",
+      "title": "Pallet Runner stage",
+      "summary": "JSON Schema: contracts/stage.schema.json",
+      "tags": [
+        "schema"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/contracts/stage.schema.json"
+    },
+    {
+      "category": "test",
+      "id": "TC-01",
+      "title": "TC-01 · Stage JSON with 3 tiers + 2 ladders validates",
+      "summary": "OK",
+      "tags": [
+        "happy",
+        "unit",
+        "test/levels/level.test.mjs"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/test/levels/level.test.mjs"
+    },
+    {
+      "category": "test",
+      "id": "TC-02",
+      "title": "TC-02 · Bot Neo reaches top in seed=1 under time",
+      "summary": "cleared",
+      "tags": [
+        "happy",
+        "system",
+        "test/system/unlock-system.test.mjs"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/test/system/unlock-system.test.mjs"
+    },
+    {
+      "category": "test",
+      "id": "TC-03",
+      "title": "TC-03 · Zero-width girder",
+      "summary": "Validation error",
+      "tags": [
+        "boundary",
+        "unit",
+        "test/levels/level.test.mjs"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/test/levels/level.test.mjs"
+    },
+    {
+      "category": "test",
+      "id": "TC-04",
+      "title": "TC-04 · Hazard type unknown",
+      "summary": "Reject load",
+      "tags": [
+        "negative",
+        "unit",
+        "test/levels/hazards.test.mjs",
+        "test/sim/game.test.mjs"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/test/levels/hazards.test.mjs"
+    },
+    {
+      "category": "test",
+      "id": "TC-05",
+      "title": "TC-05 · Same seed scoreboard twice",
+      "summary": "Identical score JSON",
+      "tags": [
+        "idempotency",
+        "integration",
+        "test/system/unlock-system.test.mjs"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/test/system/unlock-system.test.mjs"
+    },
+    {
+      "category": "test",
+      "id": "TC-06",
+      "title": "TC-06 · Missing bg.png",
+      "summary": "Placeholder bg; play continues",
+      "tags": [
+        "fault",
+        "integration",
+        "test/ui/background.test.mjs"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/test/ui/background.test.mjs"
+    },
+    {
+      "category": "test",
+      "id": "TC-07",
+      "title": "TC-07 · Two unlock writes same key",
+      "summary": "Last-write-wins or merge by earnedAt",
+      "tags": [
+        "concurrency",
+        "integration",
+        "test/core/unlock-writer.test.mjs",
+        "test/system/unlock-system.test.mjs"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/test/core/unlock-writer.test.mjs"
+    },
+    {
+      "category": "tool",
+      "id": "balance.mjs",
+      "title": "tools/balance.mjs",
+      "summary": "Balance matrix: clear-rate of the game's bot at several skill levels over several seeds, per level.",
+      "tags": [
+        "node"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/tools/balance.mjs"
+    },
+    {
+      "category": "tool",
+      "id": "botplay.mjs",
+      "title": "tools/botplay.mjs",
+      "summary": "Generic bot-play harness. node tools/botplay.mjs [--level id] [--seeds 1,2,3] [--skill n] [--max-t sec] [--diff tier] [--size n]",
+      "tags": [
+        "node"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/tools/botplay.mjs"
+    },
+    {
+      "category": "tool",
+      "id": "brand.mjs",
+      "title": "tools/brand.mjs",
+      "summary": "Generates the Pallet Runner brand kit (hero banner, square icon, category icons)",
+      "tags": [
+        "node"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/tools/brand.mjs"
+    },
+    {
+      "category": "tool",
+      "id": "build-pages.mjs",
+      "title": "tools/build-pages.mjs",
+      "summary": "GitHub Pages assembler (zero deps, generic for game-factory web games; copied into games as tools/build-pages.mjs).",
+      "tags": [
+        "node"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/tools/build-pages.mjs"
+    },
+    {
+      "category": "tool",
+      "id": "build-web.mjs",
+      "title": "tools/build-web.mjs",
+      "summary": "Web build: node tools/build-web.mjs [--no-bundle]",
+      "tags": [
+        "node"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/tools/build-web.mjs"
+    },
+    {
+      "category": "tool",
+      "id": "check-imports.mjs",
+      "title": "tools/check-imports.mjs",
+      "summary": "Integration lint for parallel-built ES-module projects (zero deps).",
+      "tags": [
+        "node"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/tools/check-imports.mjs"
+    },
+    {
+      "category": "tool",
+      "id": "contact_sheet.sh",
+      "title": "tools/contact_sheet.sh",
+      "summary": "tools/sheet.sh <out.jpg> <cols> <img...>   Contact sheet of any screenshots (labels = file names).",
+      "tags": [
+        "bash"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/tools/contact_sheet.sh"
+    },
+    {
+      "category": "tool",
+      "id": "fetch_textures.mjs",
+      "title": "tools/fetch_textures.mjs",
+      "summary": "Zero-dep CC0 PBR texture + HDRI fetcher (Poly Haven API). Failures are logged and skipped (non-fatal).",
+      "tags": [
+        "node"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/tools/fetch_textures.mjs"
+    },
+    {
+      "category": "tool",
+      "id": "fighter-balance.mjs",
+      "title": "tools/fighter-balance.mjs",
+      "summary": "CPU-vs-CPU balance matrix for a versus-fighter roster (fighter2d engine + fighter-cpu). Every fighter pair, both sides (sides",
+      "tags": [
+        "node"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/tools/fighter-balance.mjs"
+    },
+    {
+      "category": "tool",
+      "id": "fighter-frame-data.mjs",
+      "title": "tools/fighter-frame-data.mjs",
+      "summary": "Frame-data docs for a versus-fighter roster (fighter2d engine): every fighter's move list with startup/active/recovery, damage,",
+      "tags": [
+        "node"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/tools/fighter-frame-data.mjs"
+    },
+    {
+      "category": "tool",
+      "id": "find-chrome.mjs",
+      "title": "tools/find-chrome.mjs",
+      "summary": "Locate a Chrome/Chromium binary for headless tools (zero deps, import-safe).",
+      "tags": [
+        "node"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/tools/find-chrome.mjs"
+    },
+    {
+      "category": "tool",
+      "id": "labeled-sheet.mjs",
+      "title": "tools/labeled-sheet.mjs",
+      "summary": "Labeled contact sheet. Captions are drawn here so they stay exact.",
+      "tags": [
+        "node"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/tools/labeled-sheet.mjs"
+    },
+    {
+      "category": "tool",
+      "id": "lan.sh",
+      "title": "tools/lan.sh",
+      "summary": "Serve the game and the swarm tracker on this machine's LAN address (first 192.168.x / 10.x IPv4), in the background.",
+      "tags": [
+        "bash"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/tools/lan.sh"
+    },
+    {
+      "category": "tool",
+      "id": "library-attach-previews.mjs",
+      "title": "tools/library-attach-previews.mjs",
+      "summary": "Attach preview PNGs to assets already in a game-factory asset library (library.add with plain GLB files adds no preview).",
+      "tags": [
+        "node"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/tools/library-attach-previews.mjs"
+    },
+    {
+      "category": "tool",
+      "id": "menu-smoke.mjs",
+      "title": "tools/menu-smoke.mjs",
+      "summary": "Generic menu click-through for scaffolded web games (src/ui/startmenu.js): headless Chrome via tools/shot.mjs --strict.",
+      "tags": [
+        "node"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/tools/menu-smoke.mjs"
+    },
+    {
+      "category": "tool",
+      "id": "minifig.mjs",
+      "title": "tools/minifig.mjs",
+      "summary": "Construction-toy minifigure specs from a picture or a text description.",
+      "tags": [
+        "node"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/tools/minifig.mjs"
+    },
+    {
+      "category": "tool",
+      "id": "model-to-sheet.mjs",
+      "title": "tools/model-to-sheet.mjs",
+      "summary": "GLB/glTF -> sprite sheet in the sprite-override format (headless Chrome + the game's vendored three.js, zero npm deps).",
+      "tags": [
+        "node"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/tools/model-to-sheet.mjs"
+    },
+    {
+      "category": "tool",
+      "id": "package-desktop.mjs",
+      "title": "tools/package-desktop.mjs",
+      "summary": "Standalone desktop builds on Neutralinojs (prebuilt ~3 MB binaries using the OS webview).",
+      "tags": [
+        "node"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/tools/package-desktop.mjs"
+    },
+    {
+      "category": "tool",
+      "id": "project-info.mjs",
+      "title": "tools/project-info.mjs",
+      "summary": "Project identity for build/package tools: slug (binary + archive names), title (window, .app, shortcuts), appId, version.",
+      "tags": [
+        "node"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/tools/project-info.mjs"
+    },
+    {
+      "category": "tool",
+      "id": "record-demo.mjs",
+      "title": "tools/record-demo.mjs",
+      "summary": "Gameplay demo recorder: headless Chrome (CDP Page.startScreencast) -> constant-fps resample -> ffmpeg, crossfades, optional title card, poster, webm.",
+      "tags": [
+        "node"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/tools/record-demo.mjs"
+    },
+    {
+      "category": "tool",
+      "id": "register-medieval-library.mjs",
+      "title": "tools/register-medieval-library.mjs",
+      "summary": "Fingerprint the medieval theme into examples/medieval-audio.",
+      "tags": [
+        "node"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/tools/register-medieval-library.mjs"
+    },
+    {
+      "category": "tool",
+      "id": "relabel-art.mjs",
+      "title": "tools/relabel-art.mjs",
+      "summary": "relabel-art: paint new lettering over brand marks in reference art, deterministically, via ImageMagick (`magick`). Zero dependencies.",
+      "tags": [
+        "node"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/tools/relabel-art.mjs"
+    },
+    {
+      "category": "tool",
+      "id": "render-medieval-audio.mjs",
+      "title": "tools/render-medieval-audio.mjs",
+      "summary": "Render the medieval bed and sword-clash to WAV. No network.",
+      "tags": [
+        "node"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/tools/render-medieval-audio.mjs"
+    },
+    {
+      "category": "tool",
+      "id": "serve.mjs",
+      "title": "tools/serve.mjs",
+      "summary": "Static dev server (zero deps). `node tools/serve.mjs [port=4781]`; also importable: startStatic({root, port}).",
+      "tags": [
+        "node"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/tools/serve.mjs"
+    },
+    {
+      "category": "tool",
+      "id": "sheet.mjs",
+      "title": "tools/sheet.mjs",
+      "summary": "Art contact sheets: node tools/sheet.mjs <artModule> [--scale N] [--only substr] [--out dir]",
+      "tags": [
+        "node"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/tools/sheet.mjs"
+    },
+    {
+      "category": "tool",
+      "id": "shot.mjs",
+      "title": "tools/shot.mjs",
+      "summary": "Headless Chrome screenshot/driver (zero deps): CDP over Node's built-in WebSocket.",
+      "tags": [
+        "node"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/tools/shot.mjs"
+    },
+    {
+      "category": "tool",
+      "id": "smoke_web.sh",
+      "title": "tools/smoke_web.sh",
+      "summary": "tools/smoke_web.sh [dist/<single-file>.html]   Smoke-test the SHIPPED single-file build (not src/): loads it via file:// in",
+      "tags": [
+        "bash"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/tools/smoke_web.sh"
+    },
+    {
+      "category": "tool",
+      "id": "validate-cast.mjs",
+      "title": "tools/validate-cast.mjs",
+      "summary": "Validates data/runner-cast.json against contracts/runner-cast.schema.json (mirrored in src/core/cast.js)",
+      "tags": [
+        "node"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/tools/validate-cast.mjs"
+    },
+    {
+      "category": "tool",
+      "id": "validate-level.mjs",
+      "title": "tools/validate-level.mjs",
+      "summary": "Generic level validator. node tools/validate-level.mjs <level.json>",
+      "tags": [
+        "node"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/tools/validate-level.mjs"
+    },
+    {
+      "category": "tool",
+      "id": "validate-lore.mjs",
+      "title": "tools/validate-lore.mjs",
+      "summary": "Validate src/lore/lore.json (the game's world + character lore, format lore/v1) against the ART manifest.",
+      "tags": [
+        "node"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/tools/validate-lore.mjs"
+    },
+    {
+      "category": "tool",
+      "id": "vector-sheet.mjs",
+      "title": "tools/vector-sheet.mjs",
+      "summary": "Render a vector CHARS module to per-character sprite sheets via headless Chrome (zero deps).",
+      "tags": [
+        "node"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/tools/vector-sheet.mjs"
+    },
+    {
+      "category": "tool",
+      "id": "write-unlock.mjs",
+      "title": "tools/write-unlock.mjs",
+      "summary": "Plays a stage headlessly (same sim + bot as tools/botplay.mjs) and, on a win, writes a cross-progression",
+      "tags": [
+        "node"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/tools/write-unlock.mjs"
+    }
+  ]
+}

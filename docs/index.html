@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://raw.githubusercontent.com https://github.com; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'">
+  <title>Pallet Runner · High-Rack Havoc</title>
+  <meta name="description" content="Mam's Club: Pallet Runner — a Donkey Kong–style warehouse arcade game in the browser. Climb the racks, dodge pill drums, earn Shinobi Rx unlocks.">
+  <meta name="theme-color" content="#050811">
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Mam's Club: Pallet Runner">
+  <meta property="og:description" content="Climb the warehouse racks while pill drums roll down. Play in the browser. Web Canvas2D, contract-first, Apache-2.0.">
+  <meta property="og:image" content="https://bsommers.github.io/pallet-runner/assets/logo.png">
+  <meta property="og:url" content="https://bsommers.github.io/pallet-runner/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="assets/css/github-markdown-dark.css">
+  <link rel="stylesheet" href="assets/css/hljs.css">
+  <link rel="stylesheet" href="assets/css/katex.min.css">
+  <link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <a class="brand" href="./"><img src="assets/icon.svg" alt="" width="28" height="28"> Pallet Runner</a>
+    <nav aria-label="Sections">
+      <a href="play/">Play</a>
+      <a href="#gallery">Gallery</a>
+      <a href="#cast">Runners</a>
+      <a href="#explorer">Explorer</a>
+      <a href="#quickstart">Quickstart</a>
+      <a href="#docs">Docs</a>
+      <a href="https://github.com/bsommers/pallet-runner" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <img class="hero-logo" src="assets/logo.svg" alt="Mam's Club: Pallet Runner — High-Rack Havoc" width="1200" height="360">
+      <p class="lede">A Donkey Kong–style arcade climb through a pharmaceutical warehouse. Pick a Mam's Club runner, scale the high-bay racks, dodge rolling pill drums, and earn an unlock for the companion stealth game, Shinobi Rx.</p>
+      <div id="counters" class="counters" aria-live="polite"></div>
+      <div class="install">
+        <pre id="install-cmd"><code>git clone https://github.com/bsommers/pallet-runner && cd pallet-runner && npm start</code></pre>
+        <button type="button" class="btn" data-copy="install-cmd">Copy</button>
+      </div>
+      <div class="cta">
+        <a class="btn btn-primary" href="play/">Play in the browser</a>
+        <a class="btn" href="?doc=TESTING.md" data-md="TESTING.md">Playtest guide</a>
+        <a class="btn" href="https://github.com/bsommers/pallet-runner" target="_blank" rel="noopener">View on GitHub</a>
+      </div>
+    </section>
+
+    <section id="md-viewer" class="panel" hidden data-repo="bsommers/pallet-runner" data-branch="main" data-docs-root="docs/">
+      <header class="md-toolbar">
+        <span id="md-title"></span>
+        <a id="md-raw" target="_blank" rel="noopener">View raw</a>
+        <a id="md-download" download>Download .md</a>
+        <a id="md-github" target="_blank" rel="noopener">View on GitHub</a>
+        <button id="md-copy" type="button">Copy Markdown</button>
+        <a class="md-close" href="./#docs">Close</a>
+      </header>
+      <div class="md-layout">
+        <nav id="md-toc" aria-label="On this page"></nav>
+        <article id="md-body" class="markdown-body"></article>
+      </div>
+    </section>
+
+    <section id="gallery" class="panel">
+      <h2>Gallery</h2>
+      <p class="sub">Captured from the hosted build by <code>site-src/shots.mjs</code>, plus the brand art. Select any image to enlarge it.</p>
+      <div class="gallery">
+        <figure class="card shot wide">
+          <button type="button" class="zoom" data-zoom="screenshots/play.png" data-caption="High-Bay Bulk Aisle, mid-climb (built-in bot, seed 1)">
+            <img src="screenshots/play.png" alt="High-Bay Bulk Aisle stage mid-climb" loading="lazy" width="1280" height="720">
+          </button>
+          <figcaption><b>High-Bay Bulk Aisle (greybox)</b><span>Three girder tiers, two ladders, two pill drums. The built-in bot is climbing on seed 1.</span></figcaption>
+        </figure>
+        <figure class="card shot wide">
+          <button type="button" class="zoom" data-zoom="screenshots/title.png" data-caption="Title menu: Play, Controls, Options (choose your runner), Top Scores">
+            <img src="screenshots/title.png" alt="Pallet Runner title menu" loading="lazy" width="1280" height="720">
+          </button>
+          <figcaption><b>Title menu</b><span>Play, Controls, Options (choose your runner) and Top Scores. Works with mouse, touch and keyboard.</span></figcaption>
+        </figure>
+        <figure class="card shot wide">
+          <button type="button" class="zoom" data-zoom="assets/logo.png" data-caption="Hero banner generated by tools/brand.mjs">
+            <img src="assets/logo.png" alt="Pallet Runner hero banner" loading="lazy" width="1200" height="360">
+          </button>
+          <figcaption><b>Hero banner</b><span>Wordmark and emblem on the neon grid. Generated by <code>tools/brand.mjs</code>.</span></figcaption>
+        </figure>
+        <figure class="card shot">
+          <button type="button" class="zoom" data-zoom="assets/icon.svg" data-caption="Square emblem: rack, ladder and rolling pill drum">
+            <img src="assets/icon.svg" alt="Pallet Runner emblem" loading="lazy" width="384" height="384">
+          </button>
+          <figcaption><b>Emblem</b><span>Warehouse rack, ladder and a rolling pill drum. Generated by <code>tools/brand.mjs</code>.</span></figcaption>
+        </figure>
+      </div>
+      <h3 class="mini">Subsystems</h3>
+      <ul class="badges">
+        <li><img src="assets/icons/icon-climb.svg" alt="" width="48" height="48"><span>Climb</span></li>
+        <li><img src="assets/icons/icon-hazard.svg" alt="" width="48" height="48"><span>Hazards</span></li>
+        <li><img src="assets/icons/icon-stage.svg" alt="" width="48" height="48"><span>Stages</span></li>
+        <li><img src="assets/icons/icon-cast.svg" alt="" width="48" height="48"><span>Runners</span></li>
+        <li><img src="assets/icons/icon-unlocks.svg" alt="" width="48" height="48"><span>Unlocks</span></li>
+        <li><img src="assets/icons/icon-verify.svg" alt="" width="48" height="48"><span>Verify</span></li>
+      </ul>
+    </section>
+
+    <section id="cast" class="panel">
+      <h2>Pick your runner</h2>
+      <p class="sub">Three Mam's Club shinobi, each with different climb, jump and drum rules. Read from <code>data/runner-cast.json</code> and the shared asset bibles.</p>
+      <div id="cast-grid" class="cast-grid"></div>
+    </section>
+
+    <section id="explorer" class="panel">
+      <h2>Explorer</h2>
+      <p class="sub">Every runner, stage, hazard, contract, test case and tool in the repo. Generated from source by <code>site-src/sync.mjs</code>.</p>
+      <div class="explorer-controls">
+        <label class="search"><span class="sr-only">Search</span>
+          <input id="explorer-search" type="search" placeholder="Search: drum, TC-07, ladder, benkai…" autocomplete="off">
+        </label>
+        <div id="explorer-pills" class="pills" role="group" aria-label="Filter by category"></div>
+      </div>
+      <p id="explorer-status" class="status" aria-live="polite">Loading catalog…</p>
+      <ul id="explorer-list" class="entries"></ul>
+    </section>
+
+    <section id="quickstart" class="panel">
+      <h2>Quickstart</h2>
+      <div class="recipes">
+        <div class="card recipe">
+          <h3>Play locally</h3>
+          <p>Zero-dependency dev server; then open http://127.0.0.1:4781/.</p>
+          <div class="term"><pre id="r-start"><code>npm start</code></pre><button type="button" class="btn" data-copy="r-start">Copy</button></div>
+        </div>
+        <div class="card recipe">
+          <h3>Build one offline file</h3>
+          <p>Writes <code>dist/pallet-runner.html</code> (open from disk) and a web zip for itch.io.</p>
+          <div class="term"><pre id="r-build"><code>npm run build</code></pre><button type="button" class="btn" data-copy="r-build">Copy</button></div>
+        </div>
+        <div class="card recipe">
+          <h3>Run the full gate</h3>
+          <p>Import lint, all tests, cast and stage validation, botplay (≥80% clears), unlock emit, menu smoke.</p>
+          <div class="term"><pre id="r-verify"><code>npm run verify</code></pre><button type="button" class="btn" data-copy="r-verify">Copy</button></div>
+        </div>
+        <div class="card recipe">
+          <h3>Watch the bot play</h3>
+          <p>URL flags work on the hosted build too: pick a runner and a seed.</p>
+          <div class="term"><pre id="r-bot"><code>https://bsommers.github.io/pallet-runner/play/?autostart=1&amp;bot=1&amp;seed=1&amp;cast=kiko</code></pre><button type="button" class="btn" data-copy="r-bot">Copy</button></div>
+        </div>
+        <div class="card recipe">
+          <h3>Emit a Shinobi Rx unlock</h3>
+          <p>Headless stage clear that writes <code>out/unlocks/&lt;key&gt;.json</code> for Shinobi Rx to consume.</p>
+          <div class="term"><pre id="r-unlock"><code>node tools/write-unlock.mjs --level high-bay-bulk-aisle --seed 1 --cast neo</code></pre><button type="button" class="btn" data-copy="r-unlock">Copy</button></div>
+        </div>
+        <div class="card recipe">
+          <h3>Rebuild this site</h3>
+          <p>Resyncs catalog, docs mirror and the hosted build, rebundles the viewer, then checks it headless.</p>
+          <div class="term"><pre id="r-site"><code>node site-src/sync.mjs && cd site-src && npm ci && npm run build && npm run shots && npm run smoke</code></pre><button type="button" class="btn" data-copy="r-site">Copy</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="docs" class="panel">
+      <h2>Documentation</h2>
+      <p class="sub">Every document renders here as it does on GitHub. Each card also offers the raw Markdown.</p>
+      <div class="hub">
+        <div class="card doc"><img src="assets/icons/icon-verify.svg" alt="" width="40" height="40"><div><button type="button" class="doc-open" data-md="TESTING.md">Playtest guide</button><p>Launch, controls, and what to test and report.</p><a class="raw" href="TESTING.md" download>Download .md</a></div></div>
+        <div class="card doc"><img src="assets/icons/icon-stage.svg" alt="" width="40" height="40"><div><button type="button" class="doc-open" data-md="architecture.md">Architecture</button><p>Layers, game loop, cross-progression seam, verify gate.</p><a class="raw" href="architecture.md" download>Download .md</a></div></div>
+        <div class="card doc"><img src="assets/icons/icon-climb.svg" alt="" width="40" height="40"><div><button type="button" class="doc-open" data-md="project/spec.md">Spec (purpose)</button><p>What the game is, why, and what success means.</p><a class="raw" href="project/spec.md" download>Download .md</a></div></div>
+        <div class="card doc"><img src="assets/icons/icon-verify.svg" alt="" width="40" height="40"><div><button type="button" class="doc-open" data-md="project/plan.md">Plan (contracts + tests)</button><p>Contract-first tasks and the TC-01…TC-07 test table.</p><a class="raw" href="project/plan.md" download>Download .md</a></div></div>
+        <div class="card doc"><img src="assets/icons/icon-unlocks.svg" alt="" width="40" height="40"><div><button type="button" class="doc-open" data-md="project/quickstart.md">Quickstart (running)</button><p>How to see it work, step by step.</p><a class="raw" href="project/quickstart.md" download>Download .md</a></div></div>
+        <div class="card doc"><img src="assets/icons/icon-cast.svg" alt="" width="40" height="40"><div><button type="button" class="doc-open" data-md="project/data-model.md">Data model</button><p>Stages, hazards, runners, scores and unlocks.</p><a class="raw" href="project/data-model.md" download>Download .md</a></div></div>
+        <div class="card doc"><img src="assets/icons/icon-stage.svg" alt="" width="40" height="40"><div><button type="button" class="doc-open" data-md="project/research.md">Research (engine decision)</button><p>Why Web Canvas2D is locked for this game.</p><a class="raw" href="project/research.md" download>Download .md</a></div></div>
+        <div class="card doc"><img src="assets/icons/icon-climb.svg" alt="" width="40" height="40"><div><button type="button" class="doc-open" data-md="project/tasks.md">Tasks</button><p>Ordered tasks and their dependencies.</p><a class="raw" href="project/tasks.md" download>Download .md</a></div></div>
+        <div class="card doc"><img src="assets/icons/icon-hazard.svg" alt="" width="40" height="40"><div><button type="button" class="doc-open" data-md="BOTPLAY.md">Bot-play contract</button><p>How the verify gate proves every stage is winnable.</p><a class="raw" href="BOTPLAY.md" download>Download .md</a></div></div>
+        <div class="card doc"><img src="assets/icons/icon-cast.svg" alt="" width="40" height="40"><div><button type="button" class="doc-open" data-md="MENU.md">Start / pause menu</button><p>Accessible menu for mouse, touch and keyboard.</p><a class="raw" href="MENU.md" download>Download .md</a></div></div>
+        <div class="card doc"><img src="assets/icons/icon-unlocks.svg" alt="" width="40" height="40"><div><button type="button" class="doc-open" data-md="KITS.md">Engine libs &amp; kits</button><p>Shared 2D engine libs and opt-in content kits.</p><a class="raw" href="KITS.md" download>Download .md</a></div></div>
+        <div class="card doc"><img src="assets/icons/icon-verify.svg" alt="" width="40" height="40"><div><button type="button" class="doc-open" data-md="SOLO.md">Solo mode</button><p>Single-author scaffold notes.</p><a class="raw" href="SOLO.md" download>Download .md</a></div></div>
+        <div class="card doc"><img src="assets/icons/icon-stage.svg" alt="" width="40" height="40"><div><button type="button" class="doc-open" data-md="project/README.md">Project README</button><p>Overview and doc map.</p><a class="raw" href="project/README.md" download>Download .md</a></div></div>
+        <div class="card doc"><img src="assets/icons/icon-climb.svg" alt="" width="40" height="40"><div><button type="button" class="doc-open" data-md="README.md">Docs index</button><p>This folder's map and how to rebuild the site.</p><a class="raw" href="README.md" download>Download .md</a></div></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Mam's Club: Pallet Runner · <a href="https://github.com/bsommers/pallet-runner/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a> ·
+      Main game: <a href="https://bsommers.github.io/shinobi-rx/" target="_blank" rel="noopener">Shinobi Rx</a> ·
+      Assets: <a href="https://github.com/bsommers/shinobi-rx-assets" target="_blank" rel="noopener">shinobi-rx-assets</a></p>
+  </footer>
+
+  <dialog id="lightbox" aria-label="Image preview">
+    <button type="button" class="btn lightbox-close" data-close>Close</button>
+    <img id="lightbox-img" alt="">
+    <p id="lightbox-cap"></p>
+  </dialog>
+
+  <script type="module" src="assets/js/site.js"></script>
+  <script type="module" src="assets/js/md-viewer.js"></script>
+</body>
+</html>
