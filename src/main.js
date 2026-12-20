@@ -1,5 +1,5 @@
-// Entry point: menu -> climb sim (src/sim/game.js) on a canvas. Neo is a placeholder rectangle until
-// real sprites land from shinobi-rx-assets (plan.md §4). Replace the sim and draw() together; keep the shapes in docs/BOTPLAY.md.
+// Entry point: menu -> climb sim (src/sim/game.js) on a canvas. Runners are pixel-art rigs from src/ui/runner-sprites.js
+// (drawn from the shinobi-rx-assets plates); drums and girders are still placeholder shapes. Keep the shapes in docs/BOTPLAY.md.
 // Smoke convention (docs/BOTPLAY.md): `?autostart=1[&seed=N][&bot=1]` skips the menu and starts at once, and every
 // running game is published as `window.__game` = { t, ticks, outcome, seed, snapshot() } so tools/smoke_web.sh can assert the sim advanced.
 // menu:begin
@@ -15,8 +15,22 @@ import { createBackground, drawBackground } from './ui/background.js';
 import { DEFAULT_CAST } from './core/cast.js';
 import { buildUnlock } from './core/cross-progression.js';
 import { writeUnlock, makeDownloadFsAdapter } from './core/unlock-writer.js';
+import { buildRunnerSprites, createRunnerView, SPRITE_W, FOOT_ROW } from './ui/runner-sprites.js';
 
-const CAST_COLOR = { neo: '#fc0', kiko: '#6cf', benkai: '#f66' }; // placeholder art (plan.md §7 Task 2 #4): colored rects tagged by cast id until plates install
+const CAST_COLOR = { neo: '#fc0', kiko: '#6cf', benkai: '#f66' }; // fallback rect if a cast id has no sprite rig
+const RUNNERS = buildRunnerSprites();
+const spriteCanvas = new WeakMap(); // PixBuf -> OffscreenCanvas, filled on first draw
+const CAN_SPRITE = typeof OffscreenCanvas === 'function' && typeof ImageData === 'function'; // not in Node tests: rect fallback
+function toCanvas(pb) {
+  let cv = spriteCanvas.get(pb);
+  if (!cv) {
+    cv = new OffscreenCanvas(pb.w, pb.h);
+    cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(pb.rgba), pb.w, pb.h), 0, 0);
+    spriteCanvas.set(pb, cv);
+  }
+  return cv;
+}
+const runnerView = createRunnerView();
 
 const c = document.getElementById('game'), g2 = c.getContext('2d');
 const params = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
@@ -27,6 +41,7 @@ const castParam = DEFAULT_CAST.members.some((m) => m.id === params.get('cast')) 
 extendSettings({ cast: DEFAULT_CAST.members[0].id }); // registers the 'cast' settings key's default before the first loadSettings()
 let settings = loadSettings();
 let game = null, bot = null, seed = 1, castId = DEFAULT_CAST.members[0].id, started = false, acc = 0, last = 0;
+let dtDraw = 0; // wall-clock seconds since the last drawn frame (sprite animation only, never the sim)
 let unlockWritten = false; // guards the one-shot download below from firing on every frame while outcome stays 'win'
 let menu = null; // start/pause menu handle (see docs/MENU.md); stays null without a menu
 let bg = null; // current stage background handle (src/ui/background.js); placeholder until a bg.png exists (TC-06)
@@ -48,7 +63,7 @@ function startGame(opts = {}) {
   game = createGame({ seed, level: stage, bus, castId });
   bot = opts.bot ? createBot({ skill: 1, seed }) : null;
   bg = createBackground(stage.bgPath); // undefined bgPath -> placeholder immediately (TC-06)
-  acc = 0; started = true; unlockWritten = false;
+  acc = 0; started = true; unlockWritten = false; runnerView.reset();
   publish(game, seed);
 }
 
@@ -92,9 +107,16 @@ function draw() {
     g2.fillStyle = h.smashable ? '#c8963c' : '#8a3030';
     g2.fillRect(h.x - h.w / 2, h.y - h.h, h.w, h.h);
   }
-  // Cast member (placeholder rectangle until shinobi-rx-assets sprites land; colored + tagged by cast id).
-  g2.fillStyle = CAST_COLOR[s.cast?.id] ?? '#fc0';
-  g2.fillRect(s.player.x - 8, s.player.y - 28, 16, 28);
+  // Cast member: pixel-art rig (src/ui/runner-sprites.js), feet on player.y.
+  const set = CAN_SPRITE && RUNNERS[s.cast?.id];
+  if (set) {
+    const v = runnerView.update(s.player, dtDraw);
+    g2.imageSmoothingEnabled = false;
+    g2.drawImage(toCanvas(set[v.facing][v.anim][v.index]), Math.round(s.player.x - SPRITE_W / 2), Math.round(s.player.y - FOOT_ROW - 1));
+  } else {
+    g2.fillStyle = CAST_COLOR[s.cast?.id] ?? '#fc0';
+    g2.fillRect(s.player.x - 8, s.player.y - 28, 16, 28);
+  }
   g2.fillStyle = '#fff'; g2.font = '16px monospace';
   const stun = s.player.stunned ? ' STUNNED' : '';
   const charges = s.cast?.stunCharges ? ` stun×${s.cast.stunCharges}` : '';
@@ -108,6 +130,7 @@ function frame(now) {
     while (acc >= DT && !game.outcome) { game.update(DT, input()); acc -= DT; }
   }
   if (game) maybeWriteUnlock(game, seed, castId);
+  dtDraw = game && !(menu && menu.isOpen) ? Math.min((now - last) / 1000, 0.25) : 0; // sprite animation pauses with the menu
   last = now; draw();
   requestAnimationFrame(frame);
 }

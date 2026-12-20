@@ -10,7 +10,7 @@
     "hazard": 2,
     "contract": 3,
     "test": 7,
-    "tool": 32
+    "tool": 33
   },
   "entries": [
     {
@@ -469,6 +469,16 @@
         "bash"
       ],
       "href": "https://github.com/bsommers/pallet-runner/blob/main/tools/smoke_web.sh"
+    },
+    {
+      "category": "tool",
+      "id": "sprites.mjs",
+      "title": "tools/sprites.mjs",
+      "summary": "Sprite creator: build character-kit specs into a QA contact sheet, and optionally a packed game sheet + manifest.",
+      "tags": [
+        "node"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/tools/sprites.mjs"
     },
     {
       "category": "tool",

@@ -11,3 +11,5 @@ build/
 .DS_Store
 .tracker/
 assets-cache/
+docs/CHECKPOINT.md
+docs/HANDOFF.md

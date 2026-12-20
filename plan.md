@@ -80,7 +80,7 @@ Proposed: pallet-runner/
 | Threat | Mitigation |
 |---|---|
 | Warehouse photos delayed | Placeholder backgrounds required (TC-06) |
-| Sprite quality from photo plates | Accept as temp; schedule `make-sprites-characters` later |
+| Sprite quality from photo plates | Done: runners are character-kit pixel rigs (`src/ui/runner-sprites.js`, preview `node tools/sprites.mjs`) |
 | Unlock cheating | Treat unlock files as local/dev until signed saves exist |
 
 ## 9. Verification Plan
