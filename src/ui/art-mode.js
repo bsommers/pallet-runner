@@ -9,6 +9,7 @@
 import { buildRunnerSprites, SPRITE_W, FOOT_ROW } from './runner-sprites.js';
 import { buildDrumSprites, drumFrame, DRUM_SIZE, DRUM_FOOT_ROW } from './drum-sprites.js';
 import { drawWarehouse, drawGirder, drawLadder } from './warehouse.js';
+import { drawWarehouseHd } from './warehouse-hd.js';
 import { buildHdRunnerSprites, HD_SIZE, HD_FOOT_ROW, HD_PX } from './runner-sprites-hd.js';
 
 export const LOGICAL_W = 960, LOGICAL_H = 540;
@@ -55,6 +56,7 @@ const BUILDERS = {
   detailed: () => ({
     ...classicSet(),
     runner: { sprites: buildHdRunnerSprites(), w: HD_SIZE[0], foot: HD_FOOT_ROW, px: HD_PX },
+    scene: { ...classicSet().scene, backdrop: drawWarehouseHd },
   }),
 };
 const cache = new Map();
