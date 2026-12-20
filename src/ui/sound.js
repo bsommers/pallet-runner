@@ -34,7 +34,7 @@ export const PALLET_THEME = Object.freeze({
   },
   drums: { vel: 0.7, pat: ['k.h.s.h.k.h.s.hh', 'k.h.s.h.k.h.s.hh', 'k.h.s.h.k.h.s.hh', 'k.h.s.h.k.k.s.ss'] },
 });
-const MUSIC_LEVEL = 0.55; // the tune sits under the effects
+const MUSIC_LEVEL = 0.28; // the tune sits well under the effects (halved 2026-12-20: user found it too loud)
 
 const vol = (x, d) => (Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : d);
 /** Output gains for a settings object: { sfx, music } in 0..1; mute zeroes both. */
