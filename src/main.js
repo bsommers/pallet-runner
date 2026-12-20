@@ -18,6 +18,7 @@ import { buildUnlock } from './core/cross-progression.js';
 import { writeUnlock, makeDownloadFsAdapter } from './core/unlock-writer.js';
 import { WAREHOUSE, drumStops } from './ui/warehouse.js';
 import { goalPos, goalFrame, GOAL_W, GOAL_H } from './ui/goal-sprites.js';
+import { createSound, SFX_EVENTS } from './ui/sound.js';
 import { createRunnerView } from './ui/runner-sprites.js';
 import { resolveArtMode, nextArtMode, applyArtMode, getArtSet, ART_CHOICES, DEFAULT_ART, LOGICAL_W, LOGICAL_H } from './ui/art-mode.js';
 
@@ -61,6 +62,11 @@ let bg = null; // current stage background handle (src/ui/background.js); placeh
 const keys = new Set();
 const touch = createTouch(c); // pass { buttons: [{ id: 'action', label: 'ACT' }] } for one-shot taps; read sample().pressed / .hold in input()
 const bus = createBus();
+// Sound (src/ui/sound.js): no AudioContext until the first key or tap (browser autoplay rule); sim events play effects.
+const sound = createSound();
+sound.apply(settings);
+for (const ev of SFX_EVENTS) bus.on(ev, () => sound.play(ev));
+addEventListener('pointerdown', () => sound.unlock());
 
 function publish(gm, sd) {
   // Getters, not a snapshot copy: smoke reads live values. Never put the DOM or functions with side effects on this object.
@@ -152,6 +158,7 @@ function frame(now) {
     while (acc >= DT && !game.outcome) { game.update(DT, input()); acc -= DT; }
   }
   if (game) maybeWriteUnlock(game, seed, castId);
+  sound.music(!!game && !game.outcome && !(menu && menu.isOpen)); // the tune plays during a run, stops on pause and at the end
   dtDraw = game && !(menu && menu.isOpen) ? Math.min((now - last) / 1000, 0.25) : 0; // sprite animation pauses with the menu
   last = now; draw();
   requestAnimationFrame(frame);
@@ -159,6 +166,7 @@ function frame(now) {
 
 addEventListener('keydown', (e) => {
   keys.add(e.key);
+  sound.unlock();
 // menu:begin
   if (menu && e.key === 'Escape' && menu.handleKey(e)) e.preventDefault(); // Esc: pause / back / resume (ignored on the title screen)
   else if (menu && (e.key === 'p' || e.key === 'P')) menu.toggle();
@@ -168,6 +176,7 @@ addEventListener('keydown', (e) => {
     e.preventDefault();
     settings = { ...settings, art: nextArtMode(artMode) }; saveSettings(settings); setArtMode(settings.art);
   }
+  if (e.key === 'm' || e.key === 'M') { settings = { ...settings, mute: !settings.mute }; saveSettings(settings); sound.apply(settings); }
 });
 addEventListener('keyup', (e) => keys.delete(e.key));
 
@@ -179,13 +188,13 @@ if (autostart) {
     title: 'Pallet Runner',
     tagline: 'climb the high-bay aisle',
     // logo: 'assets/logo.png', levels: ['a','b'], titles: { a: 'First' }, items: ['resume','play','options','quit'], onExit: () => window.close(),
-    controls: [['W A S D / Arrows', 'Move / Climb'], ['Space', 'Jump'], ['R', 'Restart'], ['F2', 'Art detail'], ['Esc / P / pause button', 'Pause / resume']],
+    controls: [['W A S D / Arrows', 'Move / Climb'], ['Space', 'Jump'], ['R', 'Restart'], ['F2', 'Art detail'], ['M', 'Mute'], ['Esc / P / pause button', 'Pause / resume']],
     options: [...DEFAULT_OPTIONS, {
       type: 'choice', key: 'cast', label: 'Runner',
       values: DEFAULT_CAST.members.map((m) => [m.id, m.id[0].toUpperCase() + m.id.slice(1)]),
     }, { type: 'choice', key: 'art', label: 'Art detail', values: ART_CHOICES }],
     getSettings: () => settings,
-    onSettings: (s) => { settings = s; saveSettings(s); setArtMode(s.art); },
+    onSettings: (s) => { settings = s; saveSettings(s); setArtMode(s.art); sound.apply(s); },
     onPlay: () => { startGame(); menu.close(true); },
     onResume: () => {},
     canResume: () => started,
