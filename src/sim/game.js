@@ -4,6 +4,7 @@
 //   createGame({seed, level, bus, castId}) -> { update(dt, input), snapshot(), clone(), t, score, outcome }
 //   input = {dx, dy, jumpPressed?} dx/dy in [-1,1] (dy>0 = down, matches canvas y-down); outcome = null | {win, reason}.
 //   snapshot().player = {x, y, hp}; snapshot() also carries tiers/ladders/goalTier/hazards/cast for rendering and the bot.
+//   snapshot().hazards[i].range = [minX, maxX] patrol ends (or null): the renderer draws drum stop lips there.
 // Hazards (plan.md §7 Task 2): spawned from the stage's per-tier `spawnPorts` (src/levels/level.js), driven by
 // src/lib/hazard-kit.js's `patroller` pattern (bounces within each port's `range`), and are only lethal while
 // the body is in 'ground' mode — climbing a ladder is a safe zone, matching the classic arcade read of a ladder.
@@ -111,7 +112,7 @@ function wrap(s, bus) {
       t: s.t,
       player: { x: s.body.x, y: s.body.y, hp: TUNING.playerHp, mode: s.body.mode, stunned: s.stunT > 0 },
       tiers: s.tiers, ladders: s.ladders, goalTier: s.goalTier,
-      hazards: s.hazards.filter((e) => !e.dead).map((e) => ({ x: e.x, y: e.y, w: e.w, h: e.h, kind: e.kind, hazardId: e.hazardId, smashable: !!e.smashable })),
+      hazards: s.hazards.filter((e) => !e.dead).map((e) => ({ x: e.x, y: e.y, w: e.w, h: e.h, kind: e.kind, hazardId: e.hazardId, smashable: !!e.smashable, range: e.st ? [e.st.minX, e.st.maxX] : null })),
       cast: { id: s.castId, stunCharges: s.stunCharges, autoSmashSmall: s.autoSmashSmall },
       // stageId: plan.md §7 Task 3's unlock writer keys a record by (stageId, castId) on win; exposed here
       // so callers (main.js, tools/write-unlock.mjs) never need to re-read the stage def just for its id.

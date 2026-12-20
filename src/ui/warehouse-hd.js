@@ -1,6 +1,7 @@
 // Detailed (2x) warehouse backdrop for the "detailed" art mode (src/ui/art-mode.js): a generic big-box warehouse,
 // mostly white, with pallet racking along the back wall (boxes, shrink-wrapped loads, wooden pallets), bar-joist
-// roof trusses, high-bay lamps with soft light, numbered aisle signs, steel columns with striped base guards and a
+// roof trusses, high-bay lamps with soft light, numbered aisle signs, steel columns (no base guards: on the
+// walkway line they read as obstacles) and a
 // polished concrete floor with reflections and a painted safety line. No real store photo, logo or name: the
 // site is public. Drawn in game units; detail goes down to 0.5 units (one device pixel at 2x).
 // Static, so drawWarehouseHd paints it once into an OffscreenCanvas and blits that each frame when one exists.
@@ -16,7 +17,7 @@ export const WAREHOUSE_HD = Object.freeze({
   wrap: '#eef3f6', wrapShine: '#ffffff', wrapEdge: '#c8d2da', tote: '#3f7fb5',
   lampShade: '#7d8893', lampGlow: '#fff8e6', cord: '#5f6b78',
   sign: WAREHOUSE.blue, signText: '#ffffff',
-  column: '#cfd6dd', columnLight: '#e6ebef', columnDark: '#a9b3bd', guard: '#f2c230', guardStripe: '#1b2733',
+  column: '#cfd6dd', columnLight: '#e6ebef', columnDark: '#a9b3bd',
   floor: '#d9dee3', floorDark: '#c7cdd3', joint: '#bfc6cd', safety: '#f2c230',
 });
 export const FADE = 0.5; // white veil over the racking so the play field reads first
@@ -125,9 +126,6 @@ function columns(ctx, w, floorY) {
     ctx.fillStyle = P.column; ctx.fillRect(x - 7, 50, 14, floorY - 50);
     ctx.fillStyle = P.columnLight; ctx.fillRect(x - 7, 50, 2, floorY - 50);
     ctx.fillStyle = P.columnDark; ctx.fillRect(x + 5, 50, 2, floorY - 50); ctx.fillRect(x - 0.25, 50, 0.5, floorY - 50);
-    ctx.fillStyle = P.guard; ctx.fillRect(x - 9, floorY - 22, 18, 22);           // base guard
-    ctx.fillStyle = P.guardStripe;
-    for (let y = floorY - 22; y < floorY; y += 6) ctx.fillRect(x - 9, y, 18, 2);
   }
 }
 

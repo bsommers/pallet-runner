@@ -50,6 +50,32 @@ export function drawGirder(ctx, tier) {
   for (let i = x + 4; i < x + w - 2; i += 12) { ctx.fillRect(i, y + 1, 1, 1); ctx.fillRect(i, y + d - 2, 1, 1); }
 }
 
+// Drum stops: a low lip bolted to the girder where a drum's patrol range ends inside the girder, so the turn has a
+// visible cause. Render-only (the sim turns drums at range ends either way); the runner steps over it.
+export const STOP_W = 4, STOP_H = 5;
+const DRUM_HALF = 8; // game half-width of a drum sprite (16 classic px, 32 detailed at px 2)
+
+/** Stop lips for the drums in a snapshot: [{x, y, side}] (x = left edge, y = walking surface), ends inside a tier only. */
+export function drumStops(hazards, tiers) {
+  const out = [];
+  for (const h of hazards) {
+    if (!Array.isArray(h.range)) continue;
+    const t = tiers.find((k) => k.y === h.y && h.x >= k.x && h.x <= k.x + k.width);
+    if (!t) continue;
+    const [lo, hi] = h.range, inside = (x) => x >= t.x + 2 && x + STOP_W <= t.x + t.width - 2;
+    const left = lo - DRUM_HALF - STOP_W, right = hi + DRUM_HALF;
+    if (inside(left)) out.push({ x: left, y: t.y, side: -1 });
+    if (inside(right)) out.push({ x: right, y: t.y, side: 1 });
+  }
+  return out;
+}
+
+/** One drum stop lip, standing on the girder: x..x+STOP_W, y-STOP_H..y. */
+export function drawStop(ctx, st) {
+  ctx.fillStyle = WAREHOUSE.blueDark; ctx.fillRect(st.x, st.y - STOP_H, STOP_W, STOP_H);
+  ctx.fillStyle = '#f2c230'; ctx.fillRect(st.x, st.y - STOP_H, STOP_W, 1);
+}
+
 /** One ladder: two steel rails with rungs. */
 export function drawLadder(ctx, l) {
   const P = WAREHOUSE;

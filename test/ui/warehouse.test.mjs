@@ -1,9 +1,11 @@
 // Warehouse stage art (src/ui/warehouse.js): white interior, blue painted-steel girders, steel ladders.
 // WH-01 palette contrast, WH-02 girder stays inside its tier box, WH-03 ladder spans top..bottom,
-// WH-04 interior covers the canvas, WH-05 sprite outline reads on the white wall.
+// WH-04 interior covers the canvas, WH-05 sprite outline reads on the white wall, WH-06 drum stop lips sit where
+// the default stage's drums turn mid-girder (never at a girder end) and draw on the walking surface.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WAREHOUSE, GIRDER_DEPTH, drawWarehouse, drawGirder, drawLadder } from '../../src/ui/warehouse.js';
+import { WAREHOUSE, GIRDER_DEPTH, STOP_W, STOP_H, drawWarehouse, drawGirder, drawLadder, drumStops, drawStop } from '../../src/ui/warehouse.js';
+import { createGame } from '../../src/sim/game.js';
 import { OUTLINE } from '../../src/ui/runner-sprites.js';
 
 const lum = (h) => {
@@ -55,4 +57,20 @@ test('WH-04 the interior fills the whole canvas first', () => {
 
 test('WH-05 runner outline reads on the white wall', () => {
   assert.ok(contrast(OUTLINE, WAREHOUSE.wall) >= 3);
+});
+
+test('WH-06 drum stops mark mid-girder turnarounds and stand on the girder', () => {
+  const snap = createGame({ seed: 1 }).snapshot();
+  const stops = drumStops(snap.hazards, snap.tiers);
+  assert.ok(stops.length >= 1, 'default stage has a drum that turns mid-girder');
+  for (const st of stops) {
+    const t = snap.tiers.find((k) => k.y === st.y);
+    assert.ok(st.x > t.x && st.x + STOP_W < t.x + t.width, 'inside the girder, not at its end');
+    const ctx = recCtx(); drawStop(ctx, st);
+    for (const r of ctx.rects) assert.ok(r.x >= st.x && r.x + r.w <= st.x + STOP_W && r.y >= st.y - STOP_H && r.y + r.h <= st.y);
+  }
+  // A drum whose range is the whole girder gets no stops; one with no range is skipped.
+  const t = { x: 40, y: 480, width: 880 };
+  assert.deepEqual(drumStops([{ x: 100, y: 480, range: [40, 920] }, { x: 100, y: 480, range: null }], [t]), []);
+  assert.deepEqual(drumStops([{ x: 700, y: 480, range: [700, 860] }], [t]).map((s) => s.side), [-1, 1]);
 });

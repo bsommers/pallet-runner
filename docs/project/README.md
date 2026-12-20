@@ -1,6 +1,8 @@
 <!-- Generated from ../../README.md by site-src/sync.mjs. Edit the original, then run: node site-src/sync.mjs -->
 # Mam's Club: Pallet Runner
 
+> **Part of the Game Factory ecosystem** — see the [Game Factory Handbook](https://github.com/bsommers/game-factory-handbook) ([this repo's page](https://github.com/bsommers/game-factory-handbook/blob/HEAD/handbook/02-repos/pallet-runner.md)) for how this repo fits with the others.
+
 **High-Rack Havoc** — Donkey Kong–style warehouse arcade companion to Shinobi Rx.
 
 **Play it and browse the docs:** https://bsommers.github.io/pallet-runner/ ([play directly](https://bsommers.github.io/pallet-runner/play/))

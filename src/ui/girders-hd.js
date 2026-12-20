@@ -3,9 +3,9 @@
 // worn-paint specks (fixed per position via hash2) and yellow/black caution stripes at the ends. Same box as the
 // classic drawGirder: x..x+width, y..y+GIRDER_DEPTH; tier.y is the walking surface. Ladders: rails with a
 // highlight and shadow edge, rungs with a shadow and end bolts. Detail goes down to 0.5 units (one device pixel
-// at 2x). Tests: test/ui/girders-hd.test.mjs (GH-01..04).
+// at 2x). Drum stop lips: drawStopHd. Tests: test/ui/girders-hd.test.mjs (GH-01..05).
 import { hash2 } from '../kits/art-kit/index.js';
-import { WAREHOUSE, GIRDER_DEPTH } from './warehouse.js';
+import { WAREHOUSE, GIRDER_DEPTH, STOP_W, STOP_H } from './warehouse.js';
 
 export const GIRDER_HD = Object.freeze({
   blue: WAREHOUSE.blue, blueLight: WAREHOUSE.blueLight, blueDark: WAREHOUSE.blueDark, web: '#003a5c',
@@ -61,6 +61,17 @@ export function drawGirderHd(ctx, tier) {
     if (h > 0.9) ctx.fillRect(x + i, y + 0.5 + (h > 0.95 ? 0 : d - FLANGE), 0.5 + (h > 0.97 ? 0.5 : 0), 0.5);
   }
   if (w >= STRIPE_W * 3) { caution(ctx, x, y, d); caution(ctx, x + w - STRIPE_W, y, d); }
+}
+
+/** One drum stop lip (see drumStops in warehouse.js): a bolted steel block with a caution cap, x..x+STOP_W, y-STOP_H..y. */
+export function drawStopHd(ctx, st) {
+  const x = st.x, y = st.y - STOP_H;
+  ctx.fillStyle = G.plate; ctx.fillRect(x, y, STOP_W, STOP_H);
+  ctx.fillStyle = G.blueLight; ctx.fillRect(x, y, 0.5, STOP_H);
+  ctx.fillStyle = G.web; ctx.fillRect(x + STOP_W - 0.5, y, 0.5, STOP_H);
+  ctx.fillStyle = G.caution; ctx.fillRect(x, y, STOP_W, 1);
+  ctx.fillStyle = G.cautionDark; ctx.fillRect(x + (st.side > 0 ? 0 : STOP_W - 1), y, 1, 1); // stripe on the drum side
+  ctx.fillStyle = G.bolt; ctx.fillRect(x + 1.75, y + 2.5, 0.5, 0.5); ctx.fillRect(x + 1.75, y + 3.75, 0.5, 0.5);
 }
 
 /** One ladder: two shaded steel rails with bolted rungs, exactly l.top..l.bottom. */

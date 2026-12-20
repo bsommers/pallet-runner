@@ -1,10 +1,10 @@
 // Detailed girders and ladders (src/ui/girders-hd.js). GH-01 a girder draws only inside its tier box,
 // GH-02 it is painted blue with caution stripes at both ends, GH-03 a ladder spans exactly top..bottom inside its
-// rails, GH-04 short tiers skip the stripes and still stay in the box.
+// rails, GH-04 short tiers skip the stripes and still stay in the box, GH-05 a drum stop lip draws in its box.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { drawGirderHd, drawLadderHd, GIRDER_HD } from '../../src/ui/girders-hd.js';
-import { GIRDER_DEPTH } from '../../src/ui/warehouse.js';
+import { drawGirderHd, drawLadderHd, drawStopHd, GIRDER_HD } from '../../src/ui/girders-hd.js';
+import { GIRDER_DEPTH, STOP_W, STOP_H } from '../../src/ui/warehouse.js';
 
 function recCtx() {
   const rects = [], lines = [];
@@ -57,4 +57,13 @@ test('GH-04 short tiers skip the stripes and stay in the box', () => {
   const tier = { x: 50, y: 200, width: 14 }, ctx = recCtx();
   drawGirderHd(ctx, tier); inBox(ctx, tier);
   assert.ok(!ctx.rects.some((r) => r.c === GIRDER_HD.caution));
+});
+
+test('GH-05 a drum stop lip draws only in its box, on the walking surface', () => {
+  for (const side of [-1, 1]) {
+    const st = { x: 868, y: 480, side }, ctx = recCtx();
+    drawStopHd(ctx, st);
+    assert.ok(ctx.rects.some((r) => r.c === GIRDER_HD.caution));
+    for (const r of ctx.rects) assert.ok(r.x >= st.x && r.x + r.w <= st.x + STOP_W && r.y >= st.y - STOP_H && r.y + r.h <= st.y, JSON.stringify(r));
+  }
 });
