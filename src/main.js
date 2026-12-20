@@ -16,13 +16,11 @@ import { createBackground, drawBackground } from './ui/background.js';
 import { DEFAULT_CAST } from './core/cast.js';
 import { buildUnlock } from './core/cross-progression.js';
 import { writeUnlock, makeDownloadFsAdapter } from './core/unlock-writer.js';
-import { drawWarehouse, drawGirder, drawLadder, WAREHOUSE } from './ui/warehouse.js';
-import { buildDrumSprites, drumFrame, DRUM_SIZE, DRUM_FOOT_ROW } from './ui/drum-sprites.js';
-import { buildRunnerSprites, createRunnerView, SPRITE_W, FOOT_ROW } from './ui/runner-sprites.js';
+import { WAREHOUSE } from './ui/warehouse.js';
+import { createRunnerView } from './ui/runner-sprites.js';
+import { resolveArtMode, nextArtMode, applyArtMode, getArtSet, ART_CHOICES, DEFAULT_ART, LOGICAL_W, LOGICAL_H } from './ui/art-mode.js';
 
 const CAST_COLOR = { neo: '#fc0', kiko: '#6cf', benkai: '#f66' }; // fallback rect if a cast id has no sprite rig
-const RUNNERS = buildRunnerSprites();
-const DRUMS = buildDrumSprites();
 const spriteCanvas = new WeakMap(); // PixBuf -> OffscreenCanvas, filled on first draw
 const CAN_SPRITE = typeof OffscreenCanvas === 'function' && typeof ImageData === 'function'; // not in Node tests: rect fallback
 function toCanvas(pb) {
@@ -35,6 +33,10 @@ function toCanvas(pb) {
   return cv;
 }
 const runnerView = createRunnerView();
+// Blit a sprite whose top-left is (x, y) in game units; px = sprite pixels per game pixel (the art set's density).
+function blit(pb, x, y, px) {
+  g2.drawImage(toCanvas(pb), Math.round(x * px) / px, Math.round(y * px) / px, pb.w / px, pb.h / px);
+}
 
 const c = document.getElementById('game'), g2 = c.getContext('2d');
 const params = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
@@ -42,8 +44,14 @@ const autostart = params.get('autostart') === '1';
 const seedParam = Number(params.get('seed'));
 const castParam = DEFAULT_CAST.members.some((m) => m.id === params.get('cast')) ? params.get('cast') : null;
 
-extendSettings({ cast: DEFAULT_CAST.members[0].id }); // registers the 'cast' settings key's default before the first loadSettings()
+extendSettings({ cast: DEFAULT_CAST.members[0].id, art: DEFAULT_ART }); // registers the 'cast' settings key's default before the first loadSettings()
 let settings = loadSettings();
+let artMode = 'classic', artScale = 1, art = null; // art detail mode (src/ui/art-mode.js): render-only
+function setArtMode(id) {
+  artMode = resolveArtMode({ setting: id }); artScale = applyArtMode(c, artMode); art = getArtSet(artMode);
+  if (c.dataset) c.dataset.art = artMode; // tests run main.js against a fake canvas without dataset
+}
+setArtMode(resolveArtMode({ param: params.get('art'), setting: settings.art }));
 let game = null, bot = null, seed = 1, castId = DEFAULT_CAST.members[0].id, started = false, acc = 0, last = 0;
 let dtDraw = 0; // wall-clock seconds since the last drawn frame (sprite animation only, never the sim)
 let unlockWritten = false; // guards the one-shot download below from firing on every frame while outcome stays 'win'
@@ -95,32 +103,32 @@ function input() {
 }
 
 function draw() {
-  if (bg?.ready) drawBackground(g2, bg, c.width, c.height); // warehouse photo, when the stage declares one
-  else drawWarehouse(g2, c.width, c.height);
+  g2.setTransform(artScale, 0, 0, artScale, 0, 0); // game units are LOGICAL_W x LOGICAL_H in every art mode
+  g2.imageSmoothingEnabled = false;
+  if (bg?.ready) drawBackground(g2, bg, LOGICAL_W, LOGICAL_H); // warehouse photo, when the stage declares one
+  else art.scene.backdrop(g2, LOGICAL_W, LOGICAL_H);
   if (!game) { g2.fillStyle = WAREHOUSE.blue; g2.font = '32px monospace'; g2.fillText('Pallet Runner', 40, 80); return; }
   const s = game.snapshot();
   // Ladders behind the girders, then blue painted-steel girder tiers.
-  for (const l of s.ladders) drawLadder(g2, l);
-  for (const t of s.tiers) drawGirder(g2, t);
+  for (const l of s.ladders) art.scene.ladder(g2, l);
+  for (const t of s.tiers) art.scene.girder(g2, t);
   // Goal marker.
   if (s.goalTier) { g2.fillStyle = '#3a3'; g2.fillRect(s.goalTier.x + s.goalTier.width - 24, s.goalTier.y - 24, 20, 24); }
-  // Rolling pill drums: end-on sprites (src/ui/drum-sprites.js), frame from x so they spin as they roll.
+  // Rolling pill drums: end-on sprites from the art set, frame from x so they spin as they roll.
+  const D = art.drum;
   for (const h of s.hazards) {
-    const frames = CAN_SPRITE && DRUMS[h.hazardId];
-    if (frames) {
-      g2.imageSmoothingEnabled = false;
-      g2.drawImage(toCanvas(frames[drumFrame(h.x)]), Math.round(h.x - DRUM_SIZE / 2), Math.round(h.y - DRUM_FOOT_ROW - 1));
-    } else {
+    const frames = CAN_SPRITE && D.sprites[h.hazardId];
+    if (frames) blit(frames[D.frame(h.x)], h.x - D.size / D.px / 2, h.y - (D.foot + 1) / D.px, D.px);
+    else {
       g2.fillStyle = h.smashable ? '#c8963c' : '#8a3030'; // no sprite for this hazard id: placeholder box
       g2.fillRect(h.x - h.w / 2, h.y - h.h, h.w, h.h);
     }
   }
-  // Cast member: pixel-art rig (src/ui/runner-sprites.js), feet on player.y.
-  const set = CAN_SPRITE && RUNNERS[s.cast?.id];
+  // Cast member: pixel-art rig from the art set, feet on player.y.
+  const R = art.runner, set = CAN_SPRITE && R.sprites[s.cast?.id];
   if (set) {
     const v = runnerView.update(s.player, dtDraw);
-    g2.imageSmoothingEnabled = false;
-    g2.drawImage(toCanvas(set[v.facing][v.anim][v.index]), Math.round(s.player.x - SPRITE_W / 2), Math.round(s.player.y - FOOT_ROW - 1));
+    blit(set[v.facing][v.anim][v.index], s.player.x - R.w / R.px / 2, s.player.y - (R.foot + 1) / R.px, R.px);
   } else {
     g2.fillStyle = CAST_COLOR[s.cast?.id] ?? '#fc0';
     g2.fillRect(s.player.x - 8, s.player.y - 28, 16, 28);
@@ -129,7 +137,7 @@ function draw() {
   const stun = s.player.stunned ? ' STUNNED' : '';
   const charges = s.cast?.stunCharges ? ` stun×${s.cast.stunCharges}` : '';
   const status = s.outcome ? '  ' + (s.outcome.win ? 'CLEARED' : s.outcome.reason.toUpperCase()) + ' - press R' : '';
-  g2.fillText(`t=${s.t.toFixed(1)} [${s.cast?.id ?? ''}]${charges}${stun}${status}`, 12, c.height - 12);
+  g2.fillText(`t=${s.t.toFixed(1)} [${s.cast?.id ?? ''}]${charges}${stun}${status}`, 12, LOGICAL_H - 12);
 }
 
 function frame(now) {
@@ -150,6 +158,10 @@ addEventListener('keydown', (e) => {
   else if (menu && (e.key === 'p' || e.key === 'P')) menu.toggle();
 // menu:end
   if ((e.key === 'r' || e.key === 'R') && started) startGame({ seed });
+  if (e.key === 'F2') { // cycle art detail mode and remember it
+    e.preventDefault();
+    settings = { ...settings, art: nextArtMode(artMode) }; saveSettings(settings); setArtMode(settings.art);
+  }
 });
 addEventListener('keyup', (e) => keys.delete(e.key));
 
@@ -161,13 +173,13 @@ if (autostart) {
     title: 'Pallet Runner',
     tagline: 'climb the high-bay aisle',
     // logo: 'assets/logo.png', levels: ['a','b'], titles: { a: 'First' }, items: ['resume','play','options','quit'], onExit: () => window.close(),
-    controls: [['W A S D / Arrows', 'Move / Climb'], ['Space', 'Jump'], ['R', 'Restart'], ['Esc / P / pause button', 'Pause / resume']],
+    controls: [['W A S D / Arrows', 'Move / Climb'], ['Space', 'Jump'], ['R', 'Restart'], ['F2', 'Art detail'], ['Esc / P / pause button', 'Pause / resume']],
     options: [...DEFAULT_OPTIONS, {
       type: 'choice', key: 'cast', label: 'Runner',
       values: DEFAULT_CAST.members.map((m) => [m.id, m.id[0].toUpperCase() + m.id.slice(1)]),
-    }],
+    }, { type: 'choice', key: 'art', label: 'Art detail', values: ART_CHOICES }],
     getSettings: () => settings,
-    onSettings: (s) => { settings = s; saveSettings(s); },
+    onSettings: (s) => { settings = s; saveSettings(s); setArtMode(s.art); },
     onPlay: () => { startGame(); menu.close(true); },
     onResume: () => {},
     canResume: () => started,
