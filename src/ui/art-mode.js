@@ -3,7 +3,7 @@
 //   detailed - the canvas backing store is twice that, the renderer scales by 2, and detailed art sets draw
 //              sprites at 2x pixel density, so things keep their on-screen size with four times the pixels.
 // Pick order: ?art=<id> URL param, then the saved 'art' setting, then classic. F2 cycles in play.
-// An art set is { runner: {sprites, w, foot, px}, drum: {sprites, size, foot, px, frame}, scene: {backdrop, girder, ladder, stop} }:
+// An art set is { runner: {sprites, w, foot, px}, drum: {sprites, size, foot, px, frame}, goal: {frames, w, h, px}, scene: {backdrop, girder, ladder, stop} }:
 // `px` is the set's sprite pixels per game pixel, so the renderer draws any set at the same game size.
 // Tests: test/ui/art-mode.test.mjs (AM-01..06).
 import { buildRunnerSprites, SPRITE_W, FOOT_ROW } from './runner-sprites.js';
@@ -12,6 +12,7 @@ import { drawWarehouse, drawGirder, drawLadder, drawStop } from './warehouse.js'
 import { drawWarehouseHd } from './warehouse-hd.js';
 import { buildHdDrumSprites, HD_DRUM_SIZE, HD_DRUM_FOOT_ROW, HD_DRUM_PX } from './drum-sprites-hd.js';
 import { drawGirderHd, drawLadderHd, drawStopHd } from './girders-hd.js';
+import { buildGoalSprites } from './goal-sprites.js';
 import { buildHdRunnerSprites, HD_SIZE, HD_FOOT_ROW, HD_PX } from './runner-sprites-hd.js';
 
 export const LOGICAL_W = 960, LOGICAL_H = 540;
@@ -48,6 +49,7 @@ function classicSet() {
   return {
     runner: { sprites: buildRunnerSprites(), w: SPRITE_W, foot: FOOT_ROW, px: 1 },
     drum: { sprites: buildDrumSprites(), size: DRUM_SIZE, foot: DRUM_FOOT_ROW, px: 1, frame: drumFrame },
+    goal: buildGoalSprites(1),
     scene: { backdrop: drawWarehouse, girder: drawGirder, ladder: drawLadder, stop: drawStop },
   };
 }
@@ -57,6 +59,7 @@ const BUILDERS = {
   detailed: () => ({
     runner: { sprites: buildHdRunnerSprites(), w: HD_SIZE[0], foot: HD_FOOT_ROW, px: HD_PX },
     drum: { sprites: buildHdDrumSprites(), size: HD_DRUM_SIZE, foot: HD_DRUM_FOOT_ROW, px: HD_DRUM_PX, frame: drumFrame },
+    goal: buildGoalSprites(2),
     scene: { backdrop: drawWarehouseHd, girder: drawGirderHd, ladder: drawLadderHd, stop: drawStopHd },
   }),
 };

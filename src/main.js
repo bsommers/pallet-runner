@@ -17,6 +17,7 @@ import { DEFAULT_CAST } from './core/cast.js';
 import { buildUnlock } from './core/cross-progression.js';
 import { writeUnlock, makeDownloadFsAdapter } from './core/unlock-writer.js';
 import { WAREHOUSE, drumStops } from './ui/warehouse.js';
+import { goalPos, goalFrame, GOAL_W, GOAL_H } from './ui/goal-sprites.js';
 import { createRunnerView } from './ui/runner-sprites.js';
 import { resolveArtMode, nextArtMode, applyArtMode, getArtSet, ART_CHOICES, DEFAULT_ART, LOGICAL_W, LOGICAL_H } from './ui/art-mode.js';
 
@@ -113,8 +114,12 @@ function draw() {
   for (const l of s.ladders) art.scene.ladder(g2, l);
   for (const t of s.tiers) art.scene.girder(g2, t);
   for (const st of drumStops(s.hazards, s.tiers)) art.scene.stop(g2, st); // lips where drums turn mid-girder
-  // Goal marker.
-  if (s.goalTier) { g2.fillStyle = '#3a3'; g2.fillRect(s.goalTier.x + s.goalTier.width - 24, s.goalTier.y - 24, 20, 24); }
+  // Goal marker: supply crate with a waving pennant (src/ui/goal-sprites.js); plain green box without sprites.
+  if (s.goalTier) {
+    const gp = goalPos(s.goalTier);
+    if (CAN_SPRITE) blit(art.goal.frames[goalFrame(s.t)], gp.x, gp.y, art.goal.px);
+    else { g2.fillStyle = '#3a3'; g2.fillRect(gp.x, gp.y, GOAL_W, GOAL_H); }
+  }
   // Rolling pill drums: end-on sprites from the art set, frame from x so they spin as they roll.
   const D = art.drum;
   for (const h of s.hazards) {
