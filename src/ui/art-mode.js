@@ -10,6 +10,8 @@ import { buildRunnerSprites, SPRITE_W, FOOT_ROW } from './runner-sprites.js';
 import { buildDrumSprites, drumFrame, DRUM_SIZE, DRUM_FOOT_ROW } from './drum-sprites.js';
 import { drawWarehouse, drawGirder, drawLadder } from './warehouse.js';
 import { drawWarehouseHd } from './warehouse-hd.js';
+import { buildHdDrumSprites, HD_DRUM_SIZE, HD_DRUM_FOOT_ROW, HD_DRUM_PX } from './drum-sprites-hd.js';
+import { drawGirderHd, drawLadderHd } from './girders-hd.js';
 import { buildHdRunnerSprites, HD_SIZE, HD_FOOT_ROW, HD_PX } from './runner-sprites-hd.js';
 
 export const LOGICAL_W = 960, LOGICAL_H = 540;
@@ -50,13 +52,12 @@ function classicSet() {
   };
 }
 
-// Detailed art lands piece by piece; until a piece exists the detailed set borrows the classic one.
 const BUILDERS = {
   classic: classicSet,
   detailed: () => ({
-    ...classicSet(),
     runner: { sprites: buildHdRunnerSprites(), w: HD_SIZE[0], foot: HD_FOOT_ROW, px: HD_PX },
-    scene: { ...classicSet().scene, backdrop: drawWarehouseHd },
+    drum: { sprites: buildHdDrumSprites(), size: HD_DRUM_SIZE, foot: HD_DRUM_FOOT_ROW, px: HD_DRUM_PX, frame: drumFrame },
+    scene: { backdrop: drawWarehouseHd, girder: drawGirderHd, ladder: drawLadderHd },
   }),
 };
 const cache = new Map();
