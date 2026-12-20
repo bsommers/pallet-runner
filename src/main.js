@@ -1,6 +1,6 @@
 // Entry point: menu -> climb sim (src/sim/game.js) on a canvas. Runners are pixel-art rigs from src/ui/runner-sprites.js
 // (drawn from the shinobi-rx-assets plates); girders, ladders and the warehouse interior come from src/ui/warehouse.js;
-// drums are still placeholder shapes. Keep the shapes in docs/BOTPLAY.md.
+// pill drums are sprites from src/ui/drum-sprites.js. Keep the shapes in docs/BOTPLAY.md.
 // Smoke convention (docs/BOTPLAY.md): `?autostart=1[&seed=N][&bot=1]` skips the menu and starts at once, and every
 // running game is published as `window.__game` = { t, ticks, outcome, seed, snapshot() } so tools/smoke_web.sh can assert the sim advanced.
 // menu:begin
@@ -17,10 +17,12 @@ import { DEFAULT_CAST } from './core/cast.js';
 import { buildUnlock } from './core/cross-progression.js';
 import { writeUnlock, makeDownloadFsAdapter } from './core/unlock-writer.js';
 import { drawWarehouse, drawGirder, drawLadder, WAREHOUSE } from './ui/warehouse.js';
+import { buildDrumSprites, drumFrame, DRUM_SIZE, DRUM_FOOT_ROW } from './ui/drum-sprites.js';
 import { buildRunnerSprites, createRunnerView, SPRITE_W, FOOT_ROW } from './ui/runner-sprites.js';
 
 const CAST_COLOR = { neo: '#fc0', kiko: '#6cf', benkai: '#f66' }; // fallback rect if a cast id has no sprite rig
 const RUNNERS = buildRunnerSprites();
+const DRUMS = buildDrumSprites();
 const spriteCanvas = new WeakMap(); // PixBuf -> OffscreenCanvas, filled on first draw
 const CAN_SPRITE = typeof OffscreenCanvas === 'function' && typeof ImageData === 'function'; // not in Node tests: rect fallback
 function toCanvas(pb) {
@@ -102,10 +104,16 @@ function draw() {
   for (const t of s.tiers) drawGirder(g2, t);
   // Goal marker.
   if (s.goalTier) { g2.fillStyle = '#3a3'; g2.fillRect(s.goalTier.x + s.goalTier.width - 24, s.goalTier.y - 24, 20, 24); }
-  // Rolling pill drums (placeholder rects tagged by hazardId until shinobi-rx-assets sprites land).
+  // Rolling pill drums: end-on sprites (src/ui/drum-sprites.js), frame from x so they spin as they roll.
   for (const h of s.hazards) {
-    g2.fillStyle = h.smashable ? '#c8963c' : '#8a3030';
-    g2.fillRect(h.x - h.w / 2, h.y - h.h, h.w, h.h);
+    const frames = CAN_SPRITE && DRUMS[h.hazardId];
+    if (frames) {
+      g2.imageSmoothingEnabled = false;
+      g2.drawImage(toCanvas(frames[drumFrame(h.x)]), Math.round(h.x - DRUM_SIZE / 2), Math.round(h.y - DRUM_FOOT_ROW - 1));
+    } else {
+      g2.fillStyle = h.smashable ? '#c8963c' : '#8a3030'; // no sprite for this hazard id: placeholder box
+      g2.fillRect(h.x - h.w / 2, h.y - h.h, h.w, h.h);
+    }
   }
   // Cast member: pixel-art rig (src/ui/runner-sprites.js), feet on player.y.
   const set = CAN_SPRITE && RUNNERS[s.cast?.id];
