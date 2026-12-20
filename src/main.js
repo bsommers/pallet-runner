@@ -1,5 +1,6 @@
 // Entry point: menu -> climb sim (src/sim/game.js) on a canvas. Runners are pixel-art rigs from src/ui/runner-sprites.js
-// (drawn from the shinobi-rx-assets plates); drums and girders are still placeholder shapes. Keep the shapes in docs/BOTPLAY.md.
+// (drawn from the shinobi-rx-assets plates); girders, ladders and the warehouse interior come from src/ui/warehouse.js;
+// drums are still placeholder shapes. Keep the shapes in docs/BOTPLAY.md.
 // Smoke convention (docs/BOTPLAY.md): `?autostart=1[&seed=N][&bot=1]` skips the menu and starts at once, and every
 // running game is published as `window.__game` = { t, ticks, outcome, seed, snapshot() } so tools/smoke_web.sh can assert the sim advanced.
 // menu:begin
@@ -15,6 +16,7 @@ import { createBackground, drawBackground } from './ui/background.js';
 import { DEFAULT_CAST } from './core/cast.js';
 import { buildUnlock } from './core/cross-progression.js';
 import { writeUnlock, makeDownloadFsAdapter } from './core/unlock-writer.js';
+import { drawWarehouse, drawGirder, drawLadder, WAREHOUSE } from './ui/warehouse.js';
 import { buildRunnerSprites, createRunnerView, SPRITE_W, FOOT_ROW } from './ui/runner-sprites.js';
 
 const CAST_COLOR = { neo: '#fc0', kiko: '#6cf', benkai: '#f66' }; // fallback rect if a cast id has no sprite rig
@@ -91,17 +93,15 @@ function input() {
 }
 
 function draw() {
-  drawBackground(g2, bg, c.width, c.height);
-  if (!game) { g2.fillStyle = '#fc0'; g2.font = '32px monospace'; g2.fillText('Pallet Runner', 40, 80); return; }
+  if (bg?.ready) drawBackground(g2, bg, c.width, c.height); // warehouse photo, when the stage declares one
+  else drawWarehouse(g2, c.width, c.height);
+  if (!game) { g2.fillStyle = WAREHOUSE.blue; g2.font = '32px monospace'; g2.fillText('Pallet Runner', 40, 80); return; }
   const s = game.snapshot();
-  // Girder tiers.
-  g2.fillStyle = '#5a4a3a';
-  for (const t of s.tiers) g2.fillRect(t.x, t.y - 6, t.width, 10);
-  // Ladders.
-  g2.strokeStyle = '#caa24a'; g2.lineWidth = 4;
-  for (const l of s.ladders) { g2.beginPath(); g2.moveTo(l.x, l.top); g2.lineTo(l.x, l.bottom); g2.stroke(); }
+  // Ladders behind the girders, then blue painted-steel girder tiers.
+  for (const l of s.ladders) drawLadder(g2, l);
+  for (const t of s.tiers) drawGirder(g2, t);
   // Goal marker.
-  if (s.goalTier) { g2.fillStyle = '#3a3'; g2.fillRect(s.goalTier.x + s.goalTier.width - 24, s.goalTier.y - 30, 20, 24); }
+  if (s.goalTier) { g2.fillStyle = '#3a3'; g2.fillRect(s.goalTier.x + s.goalTier.width - 24, s.goalTier.y - 24, 20, 24); }
   // Rolling pill drums (placeholder rects tagged by hazardId until shinobi-rx-assets sprites land).
   for (const h of s.hazards) {
     g2.fillStyle = h.smashable ? '#c8963c' : '#8a3030';
@@ -117,7 +117,7 @@ function draw() {
     g2.fillStyle = CAST_COLOR[s.cast?.id] ?? '#fc0';
     g2.fillRect(s.player.x - 8, s.player.y - 28, 16, 28);
   }
-  g2.fillStyle = '#fff'; g2.font = '16px monospace';
+  g2.fillStyle = WAREHOUSE.hud; g2.font = '16px monospace';
   const stun = s.player.stunned ? ' STUNNED' : '';
   const charges = s.cast?.stunCharges ? ` stun×${s.cast.stunCharges}` : '';
   const status = s.outcome ? '  ' + (s.outcome.win ? 'CLEARED' : s.outcome.reason.toUpperCase()) + ' - press R' : '';

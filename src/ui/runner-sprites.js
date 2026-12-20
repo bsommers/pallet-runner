@@ -1,13 +1,13 @@
 // Pixel-art runner sprites for the cast in data/runner-cast.json, drawn on the character-kit humanoid rig from the
 // shinobi-rx-assets reference plates (shinobi.<id>.reference). Pure and DOM-free: Node tests and tools/sprites.mjs
-// build the same PixBufs the browser blits. Check: node tools/sprites.mjs src/ui/runner-sprites.js --bg '#1b1f27'
+// build the same PixBufs the browser blits. Check: node tools/sprites.mjs src/ui/runner-sprites.js --bg '#f4f6f8'
 import {
   humanoidSpec, buildFacingSprites, createFacingView, pickPlatformerAnim, HUMANOID_SIZE, HUMANOID_FOOT_ROW, HUMANOID_ANIM_NAMES,
 } from '../kits/character-kit/index.js';
 
 export const SPRITE_W = HUMANOID_SIZE[0], SPRITE_H = HUMANOID_SIZE[1];
 export const FOOT_ROW = HUMANOID_FOOT_ROW;
-export const OUTLINE = '#cfd8e6'; // light rim: the navy uniforms vanish against the dark warehouse with a dark outline
+export const OUTLINE = '#1b2733'; // dark rim: the warehouse interior is white (src/ui/warehouse.js), a light rim vanishes on it
 export const ANIMS = HUMANOID_ANIM_NAMES;
 
 // Palettes follow each asset.json palette and the plate colours.
