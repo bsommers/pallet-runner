@@ -12,13 +12,15 @@
 // (Kiko) absorbs the hit (brief stun, no death, charge consumed); otherwise it's a kill (outcome 'hazard').
 import { PHYSICS, TUNING } from '../core/defs.js';
 import { makeBody, makeConfig, stepBody } from '../lib/platformer-physics.js';
-import { createRegistry, patroller, resolveContacts } from '../lib/hazard-kit.js';
+import { createRegistry, patroller, resolveContacts, overlaps } from '../lib/hazard-kit.js';
+import { createBoss, stepBoss, stepSwatDrums, touchesBoss, bopBoss, bossView } from './boss.js';
 import { DEFAULT_STAGE, stageToWorld } from '../levels/level.js';
 import { resolveStageHazards } from '../levels/hazards.js';
 import { DEFAULT_CAST, getCastMember } from '../core/cast.js';
 
 export { DEFAULT_STAGE };
 
+const BOSS_KNOCKBACK = 30; // px a stun charge throws the player back off Orochi, so the stun does not end inside him
 const STUN_SEC = 0.6; // seconds a consumed stun charge keeps the player safe (and unable to move) after a would-be hit
 
 // Stateless behaviour registry shared by every game instance: hazard-kit patterns are pure functions of
@@ -65,11 +67,13 @@ export function initState(stage = DEFAULT_STAGE, seed = 1, castId) {
     body, world, cfg, tiers, ladders, goalTier,
     timeLimitSec: stage.timeLimitSec ?? null, stageId: stage.id, bgPath: stage.bgPath ?? null,
     hazards: spawnHazards(stage, hz.hazards),
+    goalKind: stage.goal?.kind ?? 'reach-top',
+    boss: stage.boss ? createBoss(stage.boss, tiers) : null, swatDrums: [], // boss stage only (src/sim/boss.js)
     castId: cast.id, autoSmashSmall: !!cast.autoSmashSmall, stunCharges: cast.startingStunCharges ?? 0, stunT: 0,
   };
 }
 
-/** Advance a state by dt. Mutates `s`; returns the events that happened (['climb'|'jump'|'win'|'lose'|'stun'|'smash']). */
+/** Advance a state by dt. Mutates `s`; returns the events that happened (['climb'|'jump'|'win'|'lose'|'stun'|'smash'|'tell'|'swat'|'bop']). */
 export function step(s, dt, input = {}) {
   const ev = [];
   if (s.outcome) return ev;
@@ -83,18 +87,37 @@ export function step(s, dt, input = {}) {
   if (s.body.mode !== before && (s.body.mode === 'climb' || before === 'climb')) ev.push('climb');
 
   HAZARD_REGISTRY.update(s.hazards, dt, {});
+  if (s.boss) {
+    ev.push(...stepBoss(s.boss, dt, { player: s.body, tiers: s.tiers, drums: s.swatDrums }));
+    stepSwatDrums(s.swatDrums, dt, s.tiers);
+  }
   // Ladders are a safe zone: only girder-standing ('ground' mode) contact with a rolling drum counts.
   if (!stunned && s.body.mode === 'ground') {
-    for (const r of resolveContacts(HAZARD_REGISTRY, { x: s.body.x, y: s.body.y }, s.hazards, { hitW: s.cfg.hitW, hitH: s.cfg.hitH })) {
-      if (r.type !== 'kill') continue;
-      const ent = r.ent;
+    const p = { x: s.body.x, y: s.body.y }, hw = s.cfg.hitW / 2;
+    const hits = resolveContacts(HAZARD_REGISTRY, p, s.hazards, { hitW: s.cfg.hitW, hitH: s.cfg.hitH })
+      .filter((r) => r.type === 'kill').map((r) => r.ent);
+    for (const d of s.swatDrums) if (!d.dead && overlaps(p, hw, s.cfg.hitH, d)) hits.push(d);
+    for (const ent of hits) {
       if (ent.smashable && s.autoSmashSmall) { ent.dead = true; ev.push('smash'); continue; }
-      if (s.stunCharges > 0) { s.stunCharges--; s.stunT = STUN_SEC; ev.push('stun'); continue; }
+      if (s.stunCharges > 0) { s.stunCharges--; s.stunT = STUN_SEC; ev.push('stun'); break; }
       s.outcome = { win: false, reason: 'hazard' }; ev.push('lose'); break;
     }
+    const b = s.boss;
+    if (!s.outcome && s.stunT === 0 && b && touchesBoss(b, p, s.cfg.hitW, s.cfg.hitH)) {
+      if (b.state === 'recover') {
+        ev.push('bop');
+        if (bopBoss(b)) { s.outcome = { win: true, reason: 'boss-defeated' }; s.score = Math.max(0, Math.round(2000 - s.t * 10)); ev.push('win'); }
+      } else if (b.state === 'idle' || b.state === 'tell' || b.state === 'swat') {
+        if (s.stunCharges > 0) {
+          s.stunCharges--; s.stunT = STUN_SEC; ev.push('stun');
+          s.body.x += (s.body.x >= b.x ? 1 : -1) * BOSS_KNOCKBACK;
+        } else { s.outcome = { win: false, reason: 'boss' }; ev.push('lose'); }
+      }
+    }
+    if (s.swatDrums.some((d) => d.dead)) s.swatDrums = s.swatDrums.filter((d) => !d.dead);
   }
 
-  if (!s.outcome && s.goalTier && s.body.mode === 'ground' && Math.abs(s.body.y - s.goalTier.y) <= TUNING.goalTolerance) {
+  if (!s.outcome && s.goalKind === 'reach-top' && s.goalTier && s.body.mode === 'ground' && Math.abs(s.body.y - s.goalTier.y) <= TUNING.goalTolerance) {
     s.outcome = { win: true, reason: 'reach-top' };
     s.score = Math.round(1000 - s.t * 10);
     ev.push('win');
@@ -112,7 +135,11 @@ function wrap(s, bus) {
       t: s.t,
       player: { x: s.body.x, y: s.body.y, hp: TUNING.playerHp, mode: s.body.mode, stunned: s.stunT > 0 },
       tiers: s.tiers, ladders: s.ladders, goalTier: s.goalTier,
-      hazards: s.hazards.filter((e) => !e.dead).map((e) => ({ x: e.x, y: e.y, w: e.w, h: e.h, kind: e.kind, hazardId: e.hazardId, smashable: !!e.smashable, range: e.st ? [e.st.minX, e.st.maxX] : null })),
+      hazards: [
+        ...s.hazards.filter((e) => !e.dead).map((e) => ({ x: e.x, y: e.y, w: e.w, h: e.h, kind: e.kind, hazardId: e.hazardId, smashable: !!e.smashable, range: e.st ? [e.st.minX, e.st.maxX] : null })),
+        ...s.swatDrums.map((d) => ({ x: d.x, y: d.y, w: d.w, h: d.h, kind: 'swat-drum', hazardId: d.hazardId, smashable: d.smashable, range: null, dir: d.dir, falling: d.falling })),
+      ],
+      goalKind: s.goalKind, boss: s.boss ? bossView(s.boss) : null,
       cast: { id: s.castId, stunCharges: s.stunCharges, autoSmashSmall: s.autoSmashSmall },
       // stageId: plan.md §7 Task 3's unlock writer keys a record by (stageId, castId) on win; exposed here
       // so callers (main.js, tools/write-unlock.mjs) never need to re-read the stage def just for its id.

@@ -3,16 +3,18 @@
 // tools/validate-level.mjs and the browser agree without a JSON-Schema dependency).
 //
 // Shape: { id, title, bgPath?, timeLimitSec?, tiers:[{id,y,x,width,slope?,spawnPorts?}], ladders:[{fromTier,toTier,x}],
-//          hazards?:[string], goal:{kind,tierId,count?} }
+//          hazards?:[string], boss?:{kind,tierId,perches:[x,x],hp?}, goal:{kind,tierId,count?} }
+// goal.kind 'defeat-boss' needs a boss block (src/sim/boss.js): the stage is won by beating the boss, not by reaching a tier.
 // tiers/ladders use canvas (y-down) coordinates: smaller y = higher up = closer to the goal.
 // spawnPorts (per tier): [{hazardId, x, dir?:-1|1, range?:[minX,maxX]}] — where each hazard id roams on
 // that girder; hazardId must resolve in the hazard catalog (see ./hazards.js). TC-04 (unknown hazard id
 // or kind -> reject) is enforced here via resolveStageHazards().
 import { resolveStageHazards } from './hazards.js';
+import { validateBoss } from '../sim/boss.js';
 
 const ID_RE = /^[a-z][a-z0-9-]{0,63}$/;
-const GOAL_KINDS = new Set(['reach-top', 'collect', 'switch']);
-const ALLOWED_TOP_KEYS = new Set(['id', 'title', 'bgPath', 'timeLimitSec', 'tiers', 'ladders', 'hazards', 'goal']);
+const GOAL_KINDS = new Set(['reach-top', 'collect', 'switch', 'defeat-boss']);
+const ALLOWED_TOP_KEYS = new Set(['id', 'title', 'bgPath', 'timeLimitSec', 'tiers', 'ladders', 'hazards', 'boss', 'goal']);
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -83,11 +85,14 @@ export function validateLevel(def, catalog) {
     if (!hz.ok) errors.push(...hz.errors);
   }
 
+  if (def.boss !== undefined) errors.push(...validateBoss(def.boss, Array.isArray(tiers) ? tiers : []));
+
   if (!isObj(def.goal)) errors.push('goal must be an object');
   else {
     if (!GOAL_KINDS.has(def.goal.kind)) errors.push(`goal.kind must be one of ${[...GOAL_KINDS].join('|')}`);
     if (typeof def.goal.tierId !== 'string' || !def.goal.tierId) errors.push('goal.tierId must be a non-empty string');
     else if (tierIds.size && !tierIds.has(def.goal.tierId)) errors.push(`goal.tierId "${def.goal.tierId}" is not a known tier id`);
+    if (def.goal.kind === 'defeat-boss' && def.boss === undefined) errors.push('goal.kind "defeat-boss" needs a boss block');
     if (def.goal.count !== undefined && !(Number.isInteger(def.goal.count) && def.goal.count >= 1)) errors.push('goal.count must be an integer >= 1');
   }
 
@@ -134,3 +139,27 @@ export const DEFAULT_STAGE = Object.freeze(JSON.parse(JSON.stringify({
   hazards: ['pill-drum-a', 'pill-drum-b'],
   goal: { kind: 'reach-top', tierId: 'top' },
 })));
+
+/** The boss stage, Shogun Orochi's roost; played after DEFAULT_STAGE. Same bundling rule as DEFAULT_STAGE. */
+export const BOSS_STAGE = Object.freeze(JSON.parse(JSON.stringify({
+  id: 'orochi-roost',
+  title: "Orochi's Roost",
+  timeLimitSec: 150,
+  tiers: [
+    { id: 'ground', y: 480, x: 40, width: 880 },
+    { id: 'low', y: 380, x: 160, width: 760 },
+    { id: 'mid', y: 280, x: 120, width: 720 },
+    { id: 'roost', y: 170, x: 300, width: 360 },
+  ],
+  ladders: [
+    { fromTier: 'ground', toTier: 'low', x: 860 },
+    { fromTier: 'low', toTier: 'mid', x: 200 },
+    { fromTier: 'mid', toTier: 'roost', x: 480 },
+  ],
+  hazards: ['pill-drum-a', 'pill-drum-b'],
+  boss: { kind: 'orochi', tierId: 'roost', perches: [380, 580], hp: 3 },
+  goal: { kind: 'defeat-boss', tierId: 'roost' },
+})));
+
+/** Play order: the aisle, then the boss. */
+export const STAGES = Object.freeze([DEFAULT_STAGE, BOSS_STAGE]);

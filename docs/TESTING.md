@@ -27,6 +27,7 @@ The title menu has **Play**, **Controls**, **Options** (choose your runner) and 
 - Do drum hits feel fair (no hits that visually missed, no pass-throughs)?
 - Any spot where climbing or jumping gets stuck?
 - Runner sprites (Options → Runner: Neo, Kiko, Benkai): can you tell who is who, do they face the way they move, and do the run, climb, jump and stun animations match what the runner is doing?
+- Boss stage (clear the aisle, then N/Enter or a tap; or Levels → Orochi's Roost; or `?stage=orochi-roost`): does the tail twitch read as a warning before each swat, can you bop Orochi only while he sits back after a swat, do swatted drums zigzag down the girders, and is he beaten after three bops? Sim tests BS-01..12, sprite tests OR-01..09.
 - Art detail (Options → Art detail, or F2 in play; link `?art=detailed`): does switching keep your place, and does Detailed look sharper without anything changing size?
 - Sound (needs a key press or tap first; M mutes, Options has the volumes): do jump, climb, smash, stun, win and lose each make a sound, does the tune loop cleanly, and does it stop when you pause or finish?
 - Does Pause / Resume / Quit to title work from the menu and keyboard?

@@ -54,11 +54,22 @@
       "type": "array",
       "items": { "type": "string" }
     },
+    "boss": {
+      "type": "object",
+      "required": ["kind", "tierId", "perches"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "enum": ["orochi"] },
+        "tierId": { "type": "string" },
+        "perches": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+        "hp": { "type": "integer", "minimum": 1, "maximum": 3 }
+      }
+    },
     "goal": {
       "type": "object",
       "required": ["kind", "tierId"],
       "properties": {
-        "kind": { "enum": ["reach-top", "collect", "switch"] },
+        "kind": { "enum": ["reach-top", "collect", "switch", "defeat-boss"] },
         "tierId": { "type": "string" },
         "count": { "type": "integer", "minimum": 1 }
       }

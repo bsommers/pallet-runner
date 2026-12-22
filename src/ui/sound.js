@@ -5,7 +5,7 @@
 // (master, sfx, music, mute). Render-only: the sim never imports this. Tests: test/ui/sound.test.mjs (SN-01..05).
 import { describeSfx, renderSong, scheduleVoices } from '../kits/audio-kit/index.js';
 
-/** One recipe per sim event (src/sim/game.js step(): climb, jump, win, lose, stun, smash). */
+/** One recipe per sim event (src/sim/game.js step(): climb, jump, win, lose, stun, smash, and the boss's tell, swat, bop). */
 export const PALLET_SFX = Object.freeze({
   jump: (v) => { v({ src: 'square', dur: 0.13, gain: 0.12, f: [300, 720], filters: [{ type: 'lp', f: 2800, q: 0.7 }] }); v({ src: 'triangle', dur: 0.13, gain: 0.1, f: [150, 360] }); },
   climb: (v) => v({ src: 'triangle', dur: 0.06, gain: 0.12, f: [880, 660] }), // a rung clank
@@ -15,6 +15,9 @@ export const PALLET_SFX = Object.freeze({
     v({ src: 'noise', t: 0.05, dur: 0.12, gain: 0.08, f: 1, filters: [{ type: 'bp', f: 3200, q: 2 }] });    // pills scattering
   },
   stun: (v) => { v({ src: 'square', dur: 0.28, gain: 0.12, f: [1400, 260], fm: { ratio: 0.5, depth: 120 } }); v({ src: 'noise', dur: 0.08, gain: 0.08, f: 1 }); },
+  tell: (v) => v({ src: 'triangle', dur: 0.18, gain: 0.09, f: [520, 560], fm: { ratio: 6, depth: 40 } }),   // a low growl-chirp: he is about to swat
+  swat: (v) => { v({ src: 'noise', dur: 0.12, gain: 0.18, f: 1, filters: [{ type: 'bp', f: [1800, 600], q: 1.2 }] }); v({ src: 'sine', dur: 0.15, gain: 0.2, f: [220, 90] }); },
+  bop: (v) => { v({ src: 'square', dur: 0.1, gain: 0.14, f: [880, 1320] }); v({ src: 'square', t: 0.08, dur: 0.2, gain: 0.12, f: [1100, 500] }); }, // a yowl
   win: (v, { arp }) => { arp(v, [72, 76, 79, 84], 0.08, { src: 'square', dur: 0.16, gain: 0.12 }); v({ src: 'triangle', t: 0.32, dur: 0.5, gain: 0.16, f: [523, 1047] }); },
   lose: (v) => { v({ src: 'square', dur: 0.7, gain: 0.13, f: [440, 98], filters: [{ type: 'lp', f: [2000, 300], q: 1 }] }); v({ src: 'noise', dur: 0.15, gain: 0.12, f: 1, filters: [{ type: 'lp', f: 900, q: 0.7 }] }); },
 });

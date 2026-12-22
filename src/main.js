@@ -10,7 +10,8 @@ import { loadSettings, saveSettings, extendSettings } from './core/settings.js';
 import { createBus } from './core/events.js';
 import { DT } from './core/defs.js';
 import { createTouch } from './ui/touch.js';
-import { createGame, DEFAULT_STAGE } from './sim/game.js';
+import { createGame } from './sim/game.js';
+import { STAGES } from './levels/level.js';
 import { createBot } from './sim/autopilot.js';
 import { createBackground, drawBackground } from './ui/background.js';
 import { DEFAULT_CAST } from './core/cast.js';
@@ -44,6 +45,7 @@ const c = document.getElementById('game'), g2 = c.getContext('2d');
 const params = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
 const autostart = params.get('autostart') === '1';
 const seedParam = Number(params.get('seed'));
+const stageParam = STAGES.some((st) => st.id === params.get('stage')) ? params.get('stage') : null; // ?stage=orochi-roost jumps to the boss
 const castParam = DEFAULT_CAST.members.some((m) => m.id === params.get('cast')) ? params.get('cast') : null;
 
 extendSettings({ cast: DEFAULT_CAST.members[0].id, art: DEFAULT_ART }); // registers the 'cast' settings key's default before the first loadSettings()
@@ -54,6 +56,7 @@ function setArtMode(id) {
   if (c.dataset) c.dataset.art = artMode; // tests run main.js against a fake canvas without dataset
 }
 setArtMode(resolveArtMode({ param: params.get('art'), setting: settings.art }));
+let stageIdx = 0; // index into STAGES: the aisle, then Orochi's roost
 let game = null, bot = null, seed = 1, castId = DEFAULT_CAST.members[0].id, started = false, acc = 0, last = 0;
 let dtDraw = 0; // wall-clock seconds since the last drawn frame (sprite animation only, never the sim)
 let unlockWritten = false; // guards the one-shot download below from firing on every frame while outcome stays 'win'
@@ -78,7 +81,8 @@ function publish(gm, sd) {
 function startGame(opts = {}) {
   seed = Number.isFinite(opts.seed) && opts.seed > 0 ? opts.seed : (Date.now() % 100000) + 1;
   castId = castParam ?? opts.castId ?? settings.cast ?? DEFAULT_CAST.members[0].id;
-  const stage = DEFAULT_STAGE;
+  if (opts.stageId) stageIdx = Math.max(0, STAGES.findIndex((st) => st.id === opts.stageId));
+  const stage = STAGES[stageIdx];
   game = createGame({ seed, level: stage, bus, castId });
   bot = opts.bot ? createBot({ skill: 1, seed }) : null;
   bg = createBackground(stage.bgPath); // undefined bgPath -> placeholder immediately (TC-06)
@@ -99,6 +103,11 @@ function maybeWriteUnlock(gm, sd, cast) {
     writeUnlock('out/unlocks', record, makeDownloadFsAdapter());
   } catch (e) { console.warn('unlock write failed (non-fatal):', e.message || e); }
 }
+
+/** After a cleared stage that is not the last one: on to the next (N, Enter or a tap). */
+const canAdvance = () => !!game?.outcome?.win && stageIdx < STAGES.length - 1;
+function nextStage() { if (canAdvance()) startGame({ stageId: STAGES[stageIdx + 1].id, bot: !!bot }); }
+addEventListener('pointerdown', () => { if (!(menu && menu.isOpen)) nextStage(); });
 
 function input() {
   if (bot) return bot.decide(game);
@@ -121,7 +130,7 @@ function draw() {
   for (const t of s.tiers) art.scene.girder(g2, t);
   for (const st of drumStops(s.hazards, s.tiers)) art.scene.stop(g2, st); // lips where drums turn mid-girder
   // Goal marker: supply crate with a waving pennant (src/ui/goal-sprites.js); plain green box without sprites.
-  if (s.goalTier) {
+  if (s.goalTier && s.goalKind !== 'defeat-boss') {
     const gp = goalPos(s.goalTier);
     if (CAN_SPRITE) blit(art.goal.frames[goalFrame(s.t)], gp.x, gp.y, art.goal.px);
     else { g2.fillStyle = '#3a3'; g2.fillRect(gp.x, gp.y, GOAL_W, GOAL_H); }
@@ -136,6 +145,7 @@ function draw() {
       g2.fillRect(h.x - h.w / 2, h.y - h.h, h.w, h.h);
     }
   }
+  if (s.boss) drawBoss(s.boss);
   // Cast member: pixel-art rig from the art set, feet on player.y.
   const R = art.runner, set = CAN_SPRITE && R.sprites[s.cast?.id];
   if (set) {
@@ -148,8 +158,24 @@ function draw() {
   g2.fillStyle = WAREHOUSE.hud; g2.font = '16px monospace';
   const stun = s.player.stunned ? ' STUNNED' : '';
   const charges = s.cast?.stunCharges ? ` stun×${s.cast.stunCharges}` : '';
-  const status = s.outcome ? '  ' + (s.outcome.win ? 'CLEARED' : s.outcome.reason.toUpperCase()) + ' - press R' : '';
+  const next = canAdvance() ? ' - press N for ' + STAGES[stageIdx + 1].title : ' - press R';
+  const status = s.outcome ? '  ' + (s.outcome.win ? (s.outcome.reason === 'boss-defeated' ? 'OROCHI DEFEATED' : 'CLEARED') : s.outcome.reason.toUpperCase()) + next : '';
   g2.fillText(`t=${s.t.toFixed(1)} [${s.cast?.id ?? ''}]${charges}${stun}${status}`, 12, LOGICAL_H - 12);
+}
+
+// Shogun Orochi: sprite from the art set (src/ui/orochi-sprites.js) when it has one, else a box; hp pips over him.
+function drawBoss(b) {
+  const B = art.boss;
+  const frames = CAN_SPRITE && B?.frames?.[b.facing >= 0 ? 'right' : 'left']?.[b.state];
+  if (frames?.length) blit(frames[B.frame(b.state, b.st, frames.length)], b.x - B.size / B.px / 2, b.y - (B.foot + 1) / B.px, B.px);
+  else {
+    g2.fillStyle = b.state === 'tell' ? '#ffb347' : b.state === 'recover' ? '#c9822e' : b.state === 'hurt' ? '#fff' : '#e8892b';
+    g2.fillRect(b.x - b.w / 2, b.y - b.h, b.w, b.h);
+  }
+  for (let i = 0; i < b.maxHp; i++) {
+    g2.fillStyle = i < b.hp ? '#e33' : '#444';
+    g2.fillRect(b.x - (b.maxHp * 10) / 2 + i * 10 + 1, b.y - 58, 8, 6);
+  }
 }
 
 function frame(now) {
@@ -172,6 +198,7 @@ addEventListener('keydown', (e) => {
   else if (menu && (e.key === 'p' || e.key === 'P')) menu.toggle();
 // menu:end
   if ((e.key === 'r' || e.key === 'R') && started) startGame({ seed });
+  if (e.key === 'n' || e.key === 'N' || e.key === 'Enter') nextStage();
   if (e.key === 'F2') { // cycle art detail mode and remember it
     e.preventDefault();
     settings = { ...settings, art: nextArtMode(artMode) }; saveSettings(settings); setArtMode(settings.art);
@@ -181,21 +208,22 @@ addEventListener('keydown', (e) => {
 addEventListener('keyup', (e) => keys.delete(e.key));
 
 if (autostart) {
-  startGame({ seed: seedParam, bot: params.get('bot') === '1' });
+  startGame({ seed: seedParam, bot: params.get('bot') === '1', stageId: stageParam ?? undefined });
 } else {
 // menu:begin
   menu = createStartMenu({
     title: 'Pallet Runner',
     tagline: 'climb the high-bay aisle',
     // logo: 'assets/logo.png', levels: ['a','b'], titles: { a: 'First' }, items: ['resume','play','options','quit'], onExit: () => window.close(),
-    controls: [['W A S D / Arrows', 'Move / Climb'], ['Space', 'Jump'], ['R', 'Restart'], ['F2', 'Art detail'], ['M', 'Mute'], ['Esc / P / pause button', 'Pause / resume']],
+    levels: STAGES.map((st) => st.id), titles: Object.fromEntries(STAGES.map((st) => [st.id, st.title])),
+    controls: [['W A S D / Arrows', 'Move / Climb'], ['Space', 'Jump'], ['R', 'Restart'], ['N / Enter', 'Next stage'], ['F2', 'Art detail'], ['M', 'Mute'], ['Esc / P / pause button', 'Pause / resume']],
     options: [...DEFAULT_OPTIONS, {
       type: 'choice', key: 'cast', label: 'Runner',
       values: DEFAULT_CAST.members.map((m) => [m.id, m.id[0].toUpperCase() + m.id.slice(1)]),
     }, { type: 'choice', key: 'art', label: 'Art detail', values: ART_CHOICES }],
     getSettings: () => settings,
     onSettings: (s) => { settings = s; saveSettings(s); setArtMode(s.art); sound.apply(s); },
-    onPlay: () => { startGame(); menu.close(true); },
+    onPlay: (id) => { startGame({ stageId: id ?? STAGES[0].id }); menu.close(true); },
     onResume: () => {},
     canResume: () => started,
     onQuit: () => { game = null; bot = null; started = false; bg = null; delete window.__game; }, // quit to title: the menu reopens on its title view

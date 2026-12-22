@@ -6,7 +6,7 @@
   "license": "Apache-2.0",
   "counts": {
     "cast": 3,
-    "stage": 1,
+    "stage": 2,
     "hazard": 2,
     "contract": 3,
     "test": 7,
@@ -61,6 +61,19 @@
         "pill-drum-b"
       ],
       "href": "https://github.com/bsommers/pallet-runner/blob/main/data/stages/high-bay-bulk-aisle.json"
+    },
+    {
+      "category": "stage",
+      "id": "orochi-roost",
+      "title": "Orochi's Roost",
+      "summary": "4 tiers, 3 ladders, 2 hazard types, goal defeat-boss in 150s",
+      "tags": [
+        "stage",
+        "goal:defeat-boss",
+        "pill-drum-a",
+        "pill-drum-b"
+      ],
+      "href": "https://github.com/bsommers/pallet-runner/blob/main/data/stages/orochi-roost.json"
     },
     {
       "category": "hazard",

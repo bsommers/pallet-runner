@@ -8,13 +8,50 @@
 // ladder. It is purely reactive (no lookahead/prediction) — simple, and sufficient because every shipped
 // drum's patrol range leaves regular gaps wide enough to cross (plan.md §7 Task 2 botplay bar: >=80%).
 const DANGER = 34; // px: roughly drum half-width (7) + player half-width (8) + a safety margin
+// Boss stage (src/sim/boss.js): swatted drums chase down the tiers, so retreating does not work; jump them instead
+// when one would reach us within JUMP_TTC seconds. On the roost, wait on the ladder (a safe zone) just under the
+// top until Orochi is recovering after a swat, then run in and bop him; otherwise go back to the ladder.
+const CONTACT = 15;    // px: drum half-width + player half-width
+const JUMP_TTC = 0.16; // s
+const HOLD_BELOW = 6;  // px under the roost where the bot waits on the ladder
+
+function jumpThreat(player, hazards) {
+  for (const h of hazards ?? []) {
+    if (h.kind !== 'swat-drum' || h.falling || Math.abs(h.y - player.y) > 3) continue;
+    const gap = Math.abs(h.x - player.x) - CONTACT, toward = Math.sign(player.x - h.x) === h.dir;
+    if (gap <= 0) return true;
+    if (toward && gap / 140 < JUMP_TTC) return true; // closing speed: drum speed (90..130) + some slack
+  }
+  return false;
+}
+
+function bossMove(player, boss, ladders) {
+  const roostY = boss.y, onRoost = Math.abs(player.y - roostY) <= 3;
+  const lad = (ladders ?? []).find((l) => Math.abs(l.top - roostY) < 1);
+  if (!lad) return null;
+  if (player.mode === 'climb' && player.x === lad.x) {
+    if (boss.state === 'recover') return { dx: 0, dy: -1 }; // the opening: out and at him
+    if (player.y > roostY + HOLD_BELOW + 3) return { dx: 0, dy: -1 };
+    if (player.y < roostY + HOLD_BELOW) return { dx: 0, dy: 1 }; // the very top would step off onto the roost
+    return { dx: 0, dy: 0 };
+  }
+  if (!onRoost || player.mode !== 'ground') return null;
+  if (boss.state === 'recover') return { dx: boss.x > player.x ? 1 : -1, dy: 0 };
+  if (Math.abs(player.x - lad.x) > 2) return { dx: lad.x > player.x ? 1 : -1, dy: 0 }; // back to the ladder
+  return { dx: 0, dy: 1 }; // step down onto it
+}
 
 export function createBot({ skill = 1, seed = 1 } = {}) {
   return {
     skill, seed,
     decide(g) {
-      const { player, ladders, goalTier, hazards } = g.snapshot();
+      const { player, ladders, goalTier, hazards, boss } = g.snapshot();
       if (!goalTier) return { dx: 0, dy: 0 };
+      if (boss) {
+        if (player.mode === 'ground' && jumpThreat(player, hazards)) return { dx: 0, dy: 0, jumpPressed: true };
+        const m = bossMove(player, boss, ladders);
+        if (m) return m;
+      }
       // Already climbing: keep going up until stepClimb lands us on solid ground and exits climb mode.
       // Checking y alone (without mode) stops the climb input a few px below the ladder's top and strands
       // the body stuck in 'climb' mode forever (platformer-physics ignores dx there, so it never recovers).

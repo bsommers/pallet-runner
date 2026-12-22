@@ -1,0 +1,19 @@
+{
+  "id": "orochi-roost",
+  "title": "Orochi's Roost",
+  "timeLimitSec": 150,
+  "tiers": [
+    { "id": "ground", "y": 480, "x": 40, "width": 880 },
+    { "id": "low", "y": 380, "x": 160, "width": 760 },
+    { "id": "mid", "y": 280, "x": 120, "width": 720 },
+    { "id": "roost", "y": 170, "x": 300, "width": 360 }
+  ],
+  "ladders": [
+    { "fromTier": "ground", "toTier": "low", "x": 860 },
+    { "fromTier": "low", "toTier": "mid", "x": 200 },
+    { "fromTier": "mid", "toTier": "roost", "x": 480 }
+  ],
+  "hazards": ["pill-drum-a", "pill-drum-b"],
+  "boss": { "kind": "orochi", "tierId": "roost", "perches": [380, 580], "hp": 3 },
+  "goal": { "kind": "defeat-boss", "tierId": "roost" }
+}
