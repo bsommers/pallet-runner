@@ -30,13 +30,13 @@ function bossMove(player, boss, ladders) {
   const lad = (ladders ?? []).find((l) => Math.abs(l.top - roostY) < 1);
   if (!lad) return null;
   if (player.mode === 'climb' && player.x === lad.x) {
-    if (boss.state === 'recover') return { dx: 0, dy: -1 }; // the opening: out and at him
+    if (boss.state === 'swat' || boss.state === 'recover') return { dx: 0, dy: -1 }; // leave as the drum flies: the opening is short
     if (player.y > roostY + HOLD_BELOW + 3) return { dx: 0, dy: -1 };
     if (player.y < roostY + HOLD_BELOW) return { dx: 0, dy: 1 }; // the very top would step off onto the roost
     return { dx: 0, dy: 0 };
   }
   if (!onRoost || player.mode !== 'ground') return null;
-  if (boss.state === 'recover') return { dx: boss.x > player.x ? 1 : -1, dy: 0 };
+  if (boss.state === 'swat' || boss.state === 'recover') return { dx: boss.x > player.x ? 1 : -1, dy: 0 };
   if (Math.abs(player.x - lad.x) > 2) return { dx: lad.x > player.x ? 1 : -1, dy: 0 }; // back to the ladder
   return { dx: 0, dy: 1 }; // step down onto it
 }
@@ -48,8 +48,9 @@ export function createBot({ skill = 1, seed = 1 } = {}) {
       const { player, ladders, goalTier, hazards, boss } = g.snapshot();
       if (!goalTier) return { dx: 0, dy: 0 };
       if (boss) {
-        if (player.mode === 'ground' && jumpThreat(player, hazards)) return { dx: 0, dy: 0, jumpPressed: true };
         const m = bossMove(player, boss, ladders);
+        // Jump drums without stopping: the openings are too short to give up the run at him.
+        if (player.mode === 'ground' && jumpThreat(player, hazards)) return { dx: m?.dy === 0 ? m.dx : 0, dy: 0, jumpPressed: true };
         if (m) return m;
       }
       // Already climbing: keep going up until stepClimb lands us on solid ground and exits climb mode.

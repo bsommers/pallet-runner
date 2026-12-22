@@ -6,7 +6,8 @@
 // Touching him while he is idle, telling or swatting is a hit on the player. Touching him while he recovers
 // (standing on the roost, not on a ladder) is a bop: hp-1, he is hurt for a moment, then he leaps to the other
 // perch. Three bops win. Each bop moves him to the next phase: shorter idle and tell, faster drums, and from
-// phase 2 on he aims at the player instead of the nearer edge.
+// phase 2 on he aims at the player instead of the nearer edge. In phase 3 he swats with both paws: two drums,
+// one each way.
 //
 // Swatted drums roll along their tier; past a tier's end they fall to the next tier below that is under them,
 // land, turn round and roll on, so they zigzag down the stage. Off the end of the lowest tier they are gone.
@@ -20,9 +21,9 @@ const HURT_SEC = 1.0;
 
 /** Timings and drum speed per phase (index = phase - 1). */
 export const OROCHI_PHASES = Object.freeze([
-  Object.freeze({ idle: 1.6, tell: 0.75, swat: 0.25, recover: 1.5, speed: 90, maxDrums: 3, aim: 'edge', hazardId: 'pill-drum-a' }),
-  Object.freeze({ idle: 1.2, tell: 0.6, swat: 0.25, recover: 1.35, speed: 110, maxDrums: 4, aim: 'player', hazardId: 'pill-drum-b' }),
-  Object.freeze({ idle: 0.9, tell: 0.5, swat: 0.25, recover: 1.25, speed: 130, maxDrums: 5, aim: 'player', hazardId: 'pill-drum-b' }),
+  Object.freeze({ idle: 1.3, tell: 0.6, swat: 0.25, recover: 1.0, speed: 110, maxDrums: 3, volley: 1, aim: 'edge', hazardId: 'pill-drum-a' }),
+  Object.freeze({ idle: 0.95, tell: 0.45, swat: 0.25, recover: 0.85, speed: 135, maxDrums: 4, volley: 1, aim: 'player', hazardId: 'pill-drum-b' }),
+  Object.freeze({ idle: 0.7, tell: 0.38, swat: 0.25, recover: 0.75, speed: 155, maxDrums: 6, volley: 2, aim: 'player', hazardId: 'pill-drum-b' }),
 ]);
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -84,6 +85,7 @@ export function stepBoss(b, dt, ctx) {
     enter(b, 'swat');
     const dir = swatDir(b, ctx, P);
     ctx.drums.push(makeDrum(b.x + dir * (BOSS_W / 2 + DRUM_W / 2), b.y, dir, P));
+    if (P.volley > 1) ctx.drums.push(makeDrum(b.x - dir * (BOSS_W / 2 + DRUM_W / 2), b.y, -dir, P)); // both paws
     b.swats++; b.facing = dir; ev.push('swat');
   } else if (b.state === 'swat' && b.st >= P.swat) enter(b, 'recover');
   else if (b.state === 'recover' && b.st >= P.recover) enter(b, 'idle');

@@ -35,7 +35,7 @@ test('BS-02 a defeat-boss goal without a boss, or a bad boss block, is rejected'
 
 test('BS-03 he loops idle -> tell -> swat -> recover -> idle, emitting tell and swat once each', () => {
   const b = createBoss(BOSS_STAGE.boss, tiers), drums = [], ctx = { player: far, tiers, drums }, seen = [], evs = [];
-  for (let t = 0; t < 6; t += DT) {
+  for (let t = 0; t < 5; t += DT) {
     evs.push(...stepBoss(b, DT, ctx));
     if (seen.at(-1) !== b.state) seen.push(b.state);
   }
@@ -47,7 +47,7 @@ test('BS-03 he loops idle -> tell -> swat -> recover -> idle, emitting tell and 
 test('BS-04 phase 1 swats toward the nearer roost edge; later phases aim at a player on the roost', () => {
   const b = createBoss(BOSS_STAGE.boss, tiers), drums = [];
   runUntil(b, 'recover', { player: { x: 600, y: roost.y }, tiers, drums });
-  assert.equal(drums[0].dir, -1, 'perch 380 is nearer the left edge (300)');
+  assert.equal(drums[0].dir, -1, 'perch 360 is nearer the left edge (300)');
   const b2 = createBoss(BOSS_STAGE.boss, tiers), d2 = [];
   bopBoss(b2); runUntil(b2, 'idle', { player: far, tiers, drums: d2 }); // hurt -> other perch
   assert.equal(b2.x, BOSS_STAGE.boss.perches[1]);
@@ -90,18 +90,18 @@ function roostGame(x, state, castId) {
 }
 
 test('BS-08 touching him while he recovers is a bop, not a death', () => {
-  const s = roostGame(380 + BOSS_W / 2, 'recover');
+  const s = roostGame(360 + BOSS_W / 2, 'recover');
   const ev = step(s, DT, {});
   assert.ok(ev.includes('bop')); assert.equal(s.boss.hp, 2); assert.equal(s.outcome, null);
 });
 
 test('BS-09 touching him while idle, telling or swatting kills; Kiko spends a stun charge and is knocked back', () => {
   for (const st of ['idle', 'tell', 'swat']) {
-    const s = roostGame(380 + 10, st, 'neo');
+    const s = roostGame(360 + 10, st, 'neo');
     step(s, DT, {});
     assert.deepEqual(s.outcome, { win: false, reason: 'boss' }, st);
   }
-  const k = roostGame(380 + 10, 'tell', 'kiko'), x0 = k.body.x, charges = k.stunCharges;
+  const k = roostGame(360 + 10, 'tell', 'kiko'), x0 = k.body.x, charges = k.stunCharges;
   assert.ok(charges > 0);
   step(k, DT, {});
   assert.equal(k.outcome, null); assert.equal(k.stunCharges, charges - 1); assert.ok(k.body.x > x0 + 20);

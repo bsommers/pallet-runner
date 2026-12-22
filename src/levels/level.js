@@ -157,7 +157,7 @@ export const BOSS_STAGE = Object.freeze(JSON.parse(JSON.stringify({
     { fromTier: 'mid', toTier: 'roost', x: 480 },
   ],
   hazards: ['pill-drum-a', 'pill-drum-b'],
-  boss: { kind: 'orochi', tierId: 'roost', perches: [380, 580], hp: 3 },
+  boss: { kind: 'orochi', tierId: 'roost', perches: [360, 600], hp: 3 },
   goal: { kind: 'defeat-boss', tierId: 'roost' },
 })));
 
