@@ -17,7 +17,7 @@ const HOLD_BELOW = 6;  // px under the roost where the bot waits on the ladder
 
 function jumpThreat(player, hazards) {
   for (const h of hazards ?? []) {
-    if (h.kind !== 'swat-drum' || h.falling || Math.abs(h.y - player.y) > 3) continue;
+    if ( h.falling || Math.abs(h.y - player.y) > 3) continue;
     const gap = Math.abs(h.x - player.x) - CONTACT, toward = Math.sign(player.x - h.x) === h.dir;
     if (gap <= 0) return true;
     if (toward && gap / 140 < JUMP_TTC) return true; // closing speed: drum speed (90..130) + some slack
@@ -41,43 +41,69 @@ function bossMove(player, boss, ladders) {
   return { dx: 0, dy: 1 }; // step down onto it
 }
 
+// The plain plan above reacts to one drum at a time. With drums on every girder that is not enough, so decide()
+// plays the plan ahead on a clone and, if it gets hit, takes the first alternative that does not.
+const DT_LOOK = 1 / 60, LOOK_STEPS = 90;
+const ALTERNATIVES = [
+  { dx: 0, dy: 0, jumpPressed: true }, { dx: 1, dy: 0, jumpPressed: true }, { dx: -1, dy: 0, jumpPressed: true },
+  { dx: 0, dy: 0 }, { dx: 1, dy: 0 }, { dx: -1, dy: 0 }, { dx: 0, dy: -1 }, { dx: 0, dy: 1 },
+];
+
+function survives(g, first) {
+  const c = g.clone(), charges = c.snapshot().cast.stunCharges;
+  c.update(DT_LOOK, first);
+  for (let i = 0; i < LOOK_STEPS && !c.outcome; i++) c.update(DT_LOOK, plan(c));
+  return c.outcome ? c.outcome.win : c.snapshot().cast.stunCharges === charges;
+}
+
 export function createBot({ skill = 1, seed = 1 } = {}) {
   return {
     skill, seed,
     decide(g) {
-      const { player, ladders, goalTier, hazards, boss } = g.snapshot();
-      if (!goalTier) return { dx: 0, dy: 0 };
-      if (boss) {
-        const m = bossMove(player, boss, ladders);
-        // Jump drums without stopping: the openings are too short to give up the run at him.
-        if (player.mode === 'ground' && jumpThreat(player, hazards)) return { dx: m?.dy === 0 ? m.dx : 0, dy: 0, jumpPressed: true };
-        if (m) return m;
-      }
-      // Already climbing: keep going up until stepClimb lands us on solid ground and exits climb mode.
-      // Checking y alone (without mode) stops the climb input a few px below the ladder's top and strands
-      // the body stuck in 'climb' mode forever (platformer-physics ignores dx there, so it never recovers).
-      if (player.mode === 'climb') return { dx: 0, dy: -1 };
-      if (player.mode === 'ground' && Math.abs(player.y - goalTier.y) <= 3) return { dx: 0, dy: 0 }; // on the goal tier
-
-      if (player.mode === 'ground') {
-        const threat = (hazards ?? [])
-          .filter((h) => Math.abs(h.y - player.y) < 10)
-          .reduce((best, h) => (!best || Math.abs(h.x - player.x) < Math.abs(best.x - player.x) ? h : best), null);
-        if (threat && Math.abs(threat.x - player.x) < DANGER) return { dx: threat.x >= player.x ? -1 : 1, dy: 0 };
-      }
-
-      // A ladder "climbs away" from here if its top is strictly above (smaller y) our current height.
-      const up = (ladders ?? []).filter((l) => l.top < player.y - 1);
-      if (!up.length) return { dx: 0, dy: 0 }; // no route up: stand (never happens on a well-formed stage)
-
-      // Prefer the ladder whose bottom is nearest our current tier (i.e. reachable from here without
-      // another ladder first); among those, the one that climbs highest makes the most progress per hop.
-      const reachable = up.filter((l) => Math.abs(l.bottom - player.y) < 6);
-      const pool = reachable.length ? reachable : up;
-      const target = pool.reduce((best, l) => (l.top < best.top ? l : best), pool[0]);
-
-      if (Math.abs(player.x - target.x) > 2) return { dx: player.x < target.x ? 1 : -1, dy: 0 };
-      return { dx: 0, dy: -1 }; // aligned with the ladder: climb up
+      const want = plan(g);
+      if (survives(g, want)) return want;
+      return ALTERNATIVES.find((a) => survives(g, a)) ?? want;
     },
   };
+}
+
+function plan(g) {
+  const { player, ladders, goalTier, hazards, boss } = g.snapshot();
+  if (!goalTier) return { dx: 0, dy: 0 };
+  if (boss) {
+    // Strike when he is open and in reach ahead of us.
+    const dist = boss.x - player.x;
+    if (player.mode === 'ground' && boss.state === 'recover' && Math.abs(boss.y - player.y) <= 3 && Math.abs(dist) < 44) {
+      return { dx: Math.sign(dist) || 1, dy: 0, attackPressed: true };
+    }
+    const m = bossMove(player, boss, ladders);
+    // Jump drums without stopping: the openings are too short to give up the run at him.
+    if (player.mode === 'ground' && jumpThreat(player, hazards)) return { dx: m?.dy === 0 ? m.dx : 0, dy: 0, jumpPressed: true };
+    if (m) return m;
+  }
+  // Already climbing: keep going up until stepClimb lands us on solid ground and exits climb mode.
+  // Checking y alone (without mode) stops the climb input a few px below the ladder's top and strands
+  // the body stuck in 'climb' mode forever (platformer-physics ignores dx there, so it never recovers).
+  if (player.mode === 'climb') return { dx: 0, dy: -1 };
+  if (player.mode === 'ground' && Math.abs(player.y - goalTier.y) <= 3) return { dx: 0, dy: 0 }; // on the goal tier
+
+  if (player.mode === 'ground') {
+    const threat = (hazards ?? [])
+      .filter((h) => Math.abs(h.y - player.y) < 10)
+      .reduce((best, h) => (!best || Math.abs(h.x - player.x) < Math.abs(best.x - player.x) ? h : best), null);
+    if (threat && Math.abs(threat.x - player.x) < DANGER) return { dx: threat.x >= player.x ? -1 : 1, dy: 0 };
+  }
+
+  // A ladder "climbs away" from here if its top is strictly above (smaller y) our current height.
+  const up = (ladders ?? []).filter((l) => l.top < player.y - 1);
+  if (!up.length) return { dx: 0, dy: 0 }; // no route up: stand (never happens on a well-formed stage)
+
+  // Prefer the ladder whose bottom is nearest our current tier (i.e. reachable from here without
+  // another ladder first); among those, the one that climbs highest makes the most progress per hop.
+  const reachable = up.filter((l) => Math.abs(l.bottom - player.y) < 6);
+  const pool = reachable.length ? reachable : up;
+  const target = pool.reduce((best, l) => (l.top < best.top ? l : best), pool[0]);
+
+  if (Math.abs(player.x - target.x) > 2) return { dx: player.x < target.x ? 1 : -1, dy: 0 };
+  return { dx: 0, dy: -1 }; // aligned with the ladder: climb up
 }

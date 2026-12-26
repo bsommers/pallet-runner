@@ -124,41 +124,198 @@ export function stageToWorld(stage) {
 
 /** Bundled with the runtime so the browser never needs a fetch() for the default stage (see docs/LEARNINGS.md). */
 export const DEFAULT_STAGE = Object.freeze(JSON.parse(JSON.stringify({
-  id: 'high-bay-bulk-aisle',
-  title: 'High-Bay Bulk Aisle',
-  timeLimitSec: 60,
-  tiers: [
-    { id: 'ground', y: 480, x: 40, width: 880, spawnPorts: [{ hazardId: 'pill-drum-b', x: 700, dir: 1, range: [700, 860] }] },
-    { id: 'mid', y: 320, x: 120, width: 400, spawnPorts: [{ hazardId: 'pill-drum-a', x: 340, dir: 1, range: [260, 440] }] },
-    { id: 'top', y: 160, x: 300, width: 300 },
+  "id": "high-bay-bulk-aisle",
+  "title": "High-Bay Bulk Aisle",
+  "timeLimitSec": 120,
+  "tiers": [
+    {
+      "id": "ground",
+      "y": 480,
+      "x": 40,
+      "width": 880,
+      "spawnPorts": [
+        {
+          "hazardId": "pill-drum-a",
+          "x": 480,
+          "dir": 1,
+          "range": [
+            420,
+            560
+          ]
+        },
+        {
+          "hazardId": "pill-drum-b",
+          "x": 700,
+          "dir": 1,
+          "range": [
+            640,
+            860
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mid",
+      "y": 320,
+      "x": 120,
+      "width": 640,
+      "spawnPorts": [
+        {
+          "hazardId": "pill-drum-a",
+          "x": 380,
+          "dir": 1,
+          "range": [
+            340,
+            440
+          ]
+        },
+        {
+          "hazardId": "pill-drum-b",
+          "x": 620,
+          "dir": -1,
+          "range": [
+            560,
+            740
+          ]
+        }
+      ]
+    },
+    {
+      "id": "top",
+      "y": 160,
+      "x": 300,
+      "width": 360
+    }
   ],
-  ladders: [
-    { fromTier: 'ground', toTier: 'mid', x: 300 },
-    { fromTier: 'mid', toTier: 'top', x: 400 },
+  "ladders": [
+    {
+      "fromTier": "ground",
+      "toTier": "mid",
+      "x": 300
+    },
+    {
+      "fromTier": "mid",
+      "toTier": "top",
+      "x": 480
+    }
   ],
-  hazards: ['pill-drum-a', 'pill-drum-b'],
-  goal: { kind: 'reach-top', tierId: 'top' },
+  "hazards": [
+    "pill-drum-a",
+    "pill-drum-b"
+  ],
+  "boss": {
+    "kind": "orochi",
+    "tierId": "top",
+    "perches": [
+      360,
+      600
+    ],
+    "hp": 2
+  },
+  "goal": {
+    "kind": "defeat-boss",
+    "tierId": "top"
+  }
 })));
 
 /** The boss stage, Shogun Orochi's roost; played after DEFAULT_STAGE. Same bundling rule as DEFAULT_STAGE. */
 export const BOSS_STAGE = Object.freeze(JSON.parse(JSON.stringify({
-  id: 'orochi-roost',
-  title: "Orochi's Roost",
-  timeLimitSec: 150,
-  tiers: [
-    { id: 'ground', y: 480, x: 40, width: 880 },
-    { id: 'low', y: 380, x: 160, width: 760 },
-    { id: 'mid', y: 280, x: 120, width: 720 },
-    { id: 'roost', y: 170, x: 300, width: 360 },
+  "id": "orochi-roost",
+  "title": "Orochi's Roost",
+  "timeLimitSec": 180,
+  "tiers": [
+    {
+      "id": "ground",
+      "y": 480,
+      "x": 40,
+      "width": 880,
+      "spawnPorts": [
+        {
+          "hazardId": "pill-drum-b",
+          "x": 480,
+          "dir": 1,
+          "range": [
+            400,
+            560
+          ]
+        }
+      ]
+    },
+    {
+      "id": "low",
+      "y": 380,
+      "x": 160,
+      "width": 760,
+      "spawnPorts": [
+        {
+          "hazardId": "pill-drum-a",
+          "x": 520,
+          "dir": 1,
+          "range": [
+            440,
+            620
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mid",
+      "y": 280,
+      "x": 120,
+      "width": 720,
+      "spawnPorts": [
+        {
+          "hazardId": "pill-drum-a",
+          "x": 660,
+          "dir": -1,
+          "range": [
+            600,
+            760
+          ]
+        }
+      ]
+    },
+    {
+      "id": "roost",
+      "y": 170,
+      "x": 300,
+      "width": 360
+    }
   ],
-  ladders: [
-    { fromTier: 'ground', toTier: 'low', x: 860 },
-    { fromTier: 'low', toTier: 'mid', x: 200 },
-    { fromTier: 'mid', toTier: 'roost', x: 480 },
+  "ladders": [
+    {
+      "fromTier": "ground",
+      "toTier": "low",
+      "x": 860
+    },
+    {
+      "fromTier": "low",
+      "toTier": "mid",
+      "x": 200
+    },
+    {
+      "fromTier": "mid",
+      "toTier": "roost",
+      "x": 480
+    }
   ],
-  hazards: ['pill-drum-a', 'pill-drum-b'],
-  boss: { kind: 'orochi', tierId: 'roost', perches: [360, 600], hp: 3 },
-  goal: { kind: 'defeat-boss', tierId: 'roost' },
+  "hazards": [
+    "pill-drum-a",
+    "pill-drum-b"
+  ],
+  "boss": {
+    "kind": "orochi",
+    "tierId": "roost",
+    "perches": [
+      360,
+      600
+    ],
+    "hp": 3
+  },
+  "goal": {
+    "kind": "defeat-boss",
+    "tierId": "roost"
+  }
 })));
 
 /** Play order: the aisle, then the boss. */

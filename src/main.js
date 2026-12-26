@@ -63,7 +63,8 @@ let unlockWritten = false; // guards the one-shot download below from firing on 
 let menu = null; // start/pause menu handle (see docs/MENU.md); stays null without a menu
 let bg = null; // current stage background handle (src/ui/background.js); placeholder until a bg.png exists (TC-06)
 const keys = new Set();
-const touch = createTouch(c); // pass { buttons: [{ id: 'action', label: 'ACT' }] } for one-shot taps; read sample().pressed / .hold in input()
+const touch = createTouch(c, { buttons: [{ id: 'hit', label: 'HIT' }, { id: 'jump', label: 'JUMP' }] });
+let strikeKey = false; // one strike per X / J press, consumed by the next sim step
 const bus = createBus();
 // Sound (src/ui/sound.js): no AudioContext until the first key or tap (browser autoplay rule); sim events play effects.
 const sound = createSound();
@@ -113,9 +114,11 @@ function input() {
   if (bot) return bot.decide(game);
   const dx = (keys.has('ArrowRight') || keys.has('d') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('a') ? 1 : 0);
   const dy = (keys.has('ArrowDown') || keys.has('s') ? 1 : 0) - (keys.has('ArrowUp') || keys.has('w') ? 1 : 0); // up = negative dy (climb up)
-  const jumpPressed = keys.has(' ');
   const t = touch.sample(); // touch overrides the keyboard while a finger is on the stick
-  return t.active ? { dx: t.dx, dy: t.dy, jumpPressed } : { dx, dy, jumpPressed };
+  const jumpPressed = keys.has(' ') || !!t.pressed.jump;
+  const attackPressed = strikeKey || !!t.pressed.hit;
+  strikeKey = false;
+  return { ...(t.active ? { dx: t.dx, dy: t.dy } : { dx, dy }), jumpPressed, attackPressed };
 }
 
 function draw() {
@@ -155,7 +158,13 @@ function draw() {
     g2.fillStyle = CAST_COLOR[s.cast?.id] ?? '#fc0';
     g2.fillRect(s.player.x - 8, s.player.y - 28, 16, 28);
   }
+  if (s.player.strikeT > 0) { // slash arc in front of the runner
+    const f = s.player.facing;
+    g2.strokeStyle = '#fff'; g2.lineWidth = 4; g2.beginPath();
+    g2.arc(s.player.x + f * 8, s.player.y - 14, 24, f > 0 ? -1.1 : Math.PI - 1.1, f > 0 ? 1.1 : Math.PI + 1.1); g2.stroke();
+  }
   g2.fillStyle = WAREHOUSE.hud; g2.font = '16px monospace';
+  if (s.boss && !s.outcome) g2.fillText('X / J: strike. Hit Orochi while he is off guard; strikes also break tan drums.', 12, 22);
   const stun = s.player.stunned ? ' STUNNED' : '';
   const charges = s.cast?.stunCharges ? ` stun×${s.cast.stunCharges}` : '';
   const next = canAdvance() ? ' - press N for ' + STAGES[stageIdx + 1].title : ' - press R';
@@ -171,6 +180,9 @@ function drawBoss(b) {
   else {
     g2.fillStyle = b.state === 'tell' ? '#ffb347' : b.state === 'recover' ? '#c9822e' : b.state === 'hurt' ? '#fff' : '#e8892b';
     g2.fillRect(b.x - b.w / 2, b.y - b.h, b.w, b.h);
+  }
+  if (b.state === 'recover') { // the opening: say so
+    g2.fillStyle = '#e33'; g2.font = 'bold 18px monospace'; g2.fillText('HIT!', b.x - 22, b.y - 66);
   }
   for (let i = 0; i < b.maxHp; i++) {
     g2.fillStyle = i < b.hp ? '#e33' : '#444';
@@ -192,6 +204,7 @@ function frame(now) {
 
 addEventListener('keydown', (e) => {
   keys.add(e.key);
+  if (!e.repeat && ['x', 'X', 'j', 'J'].includes(e.key)) strikeKey = true;
   sound.unlock();
 // menu:begin
   if (menu && e.key === 'Escape' && menu.handleKey(e)) e.preventDefault(); // Esc: pause / back / resume (ignored on the title screen)
@@ -216,7 +229,7 @@ if (autostart) {
     tagline: 'climb the high-bay aisle',
     // logo: 'assets/logo.png', levels: ['a','b'], titles: { a: 'First' }, items: ['resume','play','options','quit'], onExit: () => window.close(),
     levels: STAGES.map((st) => st.id), titles: Object.fromEntries(STAGES.map((st) => [st.id, st.title])),
-    controls: [['W A S D / Arrows', 'Move / Climb'], ['Space', 'Jump'], ['R', 'Restart'], ['N / Enter', 'Next stage'], ['F2', 'Art detail'], ['M', 'Mute'], ['Esc / P / pause button', 'Pause / resume']],
+    controls: [['W A S D / Arrows', 'Move / Climb'], ['Space', 'Jump'], ['X / J', 'Strike'], ['R', 'Restart'], ['N / Enter', 'Next stage'], ['F2', 'Art detail'], ['M', 'Mute'], ['Esc / P / pause button', 'Pause / resume']],
     options: [...DEFAULT_OPTIONS, {
       type: 'choice', key: 'cast', label: 'Runner',
       values: DEFAULT_CAST.members.map((m) => [m.id, m.id[0].toUpperCase() + m.id.slice(1)]),

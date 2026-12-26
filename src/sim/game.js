@@ -21,6 +21,9 @@ import { DEFAULT_CAST, getCastMember } from '../core/cast.js';
 export { DEFAULT_STAGE };
 
 const BOSS_KNOCKBACK = 30; // px a stun charge throws the player back off Orochi, so the stun does not end inside him
+export const STRIKE_SEC = 0.18;    // s the strike stays out
+export const STRIKE_COOLDOWN = 0.35; // s from one strike to the next
+export const STRIKE_REACH = 26;      // px in front of the body's edge
 const STUN_SEC = 0.6; // seconds a consumed stun charge keeps the player safe (and unable to move) after a would-be hit
 
 // Stateless behaviour registry shared by every game instance: hazard-kit patterns are pure functions of
@@ -69,11 +72,26 @@ export function initState(stage = DEFAULT_STAGE, seed = 1, castId) {
     hazards: spawnHazards(stage, hz.hazards),
     goalKind: stage.goal?.kind ?? 'reach-top',
     boss: stage.boss ? createBoss(stage.boss, tiers) : null, swatDrums: [], // boss stage only (src/sim/boss.js)
+    facing: 1, strikeT: 0, strikeCd: 0, strikeHit: false,
     castId: cast.id, autoSmashSmall: !!cast.autoSmashSmall, stunCharges: cast.startingStunCharges ?? 0, stunT: 0,
   };
 }
 
-/** Advance a state by dt. Mutates `s`; returns the events that happened (['climb'|'jump'|'win'|'lose'|'stun'|'smash'|'tell'|'swat'|'bop']). */
+/** The strike box in front of the body: breaks tan drums, and hurts Orochi while he is off guard (once per strike). */
+function strike(s, ev) {
+  const w = s.cfg.hitW / 2 + STRIKE_REACH;
+  const front = { x: s.body.x + (s.facing * w) / 2, y: s.body.y };
+  for (const d of [...s.hazards, ...s.swatDrums]) {
+    if (!d.dead && d.smashable && overlaps(front, w / 2, s.cfg.hitH, d)) { d.dead = true; ev.push('smash'); }
+  }
+  const b = s.boss;
+  if (b && !s.strikeHit && b.state === 'recover' && touchesBoss(b, front, w, s.cfg.hitH)) {
+    s.strikeHit = true; ev.push('bop');
+    if (bopBoss(b)) { s.outcome = { win: true, reason: 'boss-defeated' }; s.score = Math.max(0, Math.round(2000 - s.t * 10)); ev.push('win'); }
+  }
+}
+
+/** Advance a state by dt. Mutates `s`; returns the events that happened (['climb'|'jump'|'attack'|'win'|'lose'|'stun'|'smash'|'tell'|'swat'|'bop']). */
 export function step(s, dt, input = {}) {
   const ev = [];
   if (s.outcome) return ev;
@@ -91,6 +109,13 @@ export function step(s, dt, input = {}) {
     ev.push(...stepBoss(s.boss, dt, { player: s.body, tiers: s.tiers, drums: s.swatDrums }));
     stepSwatDrums(s.swatDrums, dt, s.tiers);
   }
+  if (dx) s.facing = Math.sign(dx);
+  s.strikeT = Math.max(0, s.strikeT - dt); s.strikeCd = Math.max(0, s.strikeCd - dt);
+  if (input.attackPressed && !stunned && s.body.mode !== 'climb' && s.strikeCd === 0) {
+    s.strikeT = STRIKE_SEC; s.strikeCd = STRIKE_COOLDOWN; s.strikeHit = false; ev.push('attack');
+  }
+  if (s.strikeT > 0 && s.body.mode !== 'climb') strike(s, ev);
+  if (s.outcome) return ev;
   // Ladders are a safe zone: only girder-standing ('ground' mode) contact with a rolling drum counts.
   if (!stunned && s.body.mode === 'ground') {
     const p = { x: s.body.x, y: s.body.y }, hw = s.cfg.hitW / 2;
@@ -102,17 +127,12 @@ export function step(s, dt, input = {}) {
       if (s.stunCharges > 0) { s.stunCharges--; s.stunT = STUN_SEC; ev.push('stun'); break; }
       s.outcome = { win: false, reason: 'hazard' }; ev.push('lose'); break;
     }
-    const b = s.boss;
-    if (!s.outcome && s.stunT === 0 && b && touchesBoss(b, p, s.cfg.hitW, s.cfg.hitH)) {
-      if (b.state === 'recover') {
-        ev.push('bop');
-        if (bopBoss(b)) { s.outcome = { win: true, reason: 'boss-defeated' }; s.score = Math.max(0, Math.round(2000 - s.t * 10)); ev.push('win'); }
-      } else if (b.state === 'idle' || b.state === 'tell' || b.state === 'swat') {
-        if (s.stunCharges > 0) {
-          s.stunCharges--; s.stunT = STUN_SEC; ev.push('stun');
-          s.body.x += (s.body.x >= b.x ? 1 : -1) * BOSS_KNOCKBACK;
-        } else { s.outcome = { win: false, reason: 'boss' }; ev.push('lose'); }
-      }
+    const b = s.boss; // while he recovers or is hurt, bumping into him is harmless: only a strike counts
+    if (!s.outcome && s.stunT === 0 && b && (b.state === 'idle' || b.state === 'tell' || b.state === 'swat') && touchesBoss(b, p, s.cfg.hitW, s.cfg.hitH)) {
+      if (s.stunCharges > 0) {
+        s.stunCharges--; s.stunT = STUN_SEC; ev.push('stun');
+        s.body.x += (s.body.x >= b.x ? 1 : -1) * BOSS_KNOCKBACK;
+      } else { s.outcome = { win: false, reason: 'boss' }; ev.push('lose'); }
     }
     if (s.swatDrums.some((d) => d.dead)) s.swatDrums = s.swatDrums.filter((d) => !d.dead);
   }
@@ -133,7 +153,7 @@ function wrap(s, bus) {
     update(dt, input) { for (const type of step(s, dt, input)) bus?.emit(type, { t: s.t }); },
     snapshot: () => ({
       t: s.t,
-      player: { x: s.body.x, y: s.body.y, hp: TUNING.playerHp, mode: s.body.mode, stunned: s.stunT > 0 },
+      player: { x: s.body.x, y: s.body.y, hp: TUNING.playerHp, mode: s.body.mode, stunned: s.stunT > 0, facing: s.facing, strikeT: s.strikeT },
       tiers: s.tiers, ladders: s.ladders, goalTier: s.goalTier,
       hazards: [
         ...s.hazards.filter((e) => !e.dead).map((e) => ({ x: e.x, y: e.y, w: e.w, h: e.h, kind: e.kind, hazardId: e.hazardId, smashable: !!e.smashable, range: e.st ? [e.st.minX, e.st.maxX] : null })),

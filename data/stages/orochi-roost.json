@@ -1,19 +1,19 @@
 {
   "id": "orochi-roost",
   "title": "Orochi's Roost",
-  "timeLimitSec": 150,
+  "timeLimitSec": 180,
   "tiers": [
-    { "id": "ground", "y": 480, "x": 40, "width": 880 },
-    { "id": "low", "y": 380, "x": 160, "width": 760 },
-    { "id": "mid", "y": 280, "x": 120, "width": 720 },
-    { "id": "roost", "y": 170, "x": 300, "width": 360 }
+    {"id": "ground", "y": 480, "x": 40, "width": 880, "spawnPorts": [{"hazardId": "pill-drum-b", "x": 480, "dir": 1, "range": [400, 560]}]},
+    {"id": "low", "y": 380, "x": 160, "width": 760, "spawnPorts": [{"hazardId": "pill-drum-a", "x": 520, "dir": 1, "range": [440, 620]}]},
+    {"id": "mid", "y": 280, "x": 120, "width": 720, "spawnPorts": [{"hazardId": "pill-drum-a", "x": 660, "dir": -1, "range": [600, 760]}]},
+    {"id": "roost", "y": 170, "x": 300, "width": 360}
   ],
   "ladders": [
-    { "fromTier": "ground", "toTier": "low", "x": 860 },
-    { "fromTier": "low", "toTier": "mid", "x": 200 },
-    { "fromTier": "mid", "toTier": "roost", "x": 480 }
+    {"fromTier": "ground", "toTier": "low", "x": 860},
+    {"fromTier": "low", "toTier": "mid", "x": 200},
+    {"fromTier": "mid", "toTier": "roost", "x": 480}
   ],
   "hazards": ["pill-drum-a", "pill-drum-b"],
-  "boss": { "kind": "orochi", "tierId": "roost", "perches": [360, 600], "hp": 3 },
-  "goal": { "kind": "defeat-boss", "tierId": "roost" }
+  "boss": {"kind": "orochi", "tierId": "roost", "perches": [360, 600], "hp": 3},
+  "goal": {"kind": "defeat-boss", "tierId": "roost"}
 }

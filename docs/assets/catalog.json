@@ -53,10 +53,10 @@
       "category": "stage",
       "id": "high-bay-bulk-aisle",
       "title": "High-Bay Bulk Aisle",
-      "summary": "3 tiers, 2 ladders, 2 hazard types, goal reach-top in 60s",
+      "summary": "3 tiers, 2 ladders, 2 hazard types, goal defeat-boss in 120s",
       "tags": [
         "stage",
-        "goal:reach-top",
+        "goal:defeat-boss",
         "pill-drum-a",
         "pill-drum-b"
       ],
@@ -66,7 +66,7 @@
       "category": "stage",
       "id": "orochi-roost",
       "title": "Orochi's Roost",
-      "summary": "4 tiers, 3 ladders, 2 hazard types, goal defeat-boss in 150s",
+      "summary": "4 tiers, 3 ladders, 2 hazard types, goal defeat-boss in 180s",
       "tags": [
         "stage",
         "goal:defeat-boss",

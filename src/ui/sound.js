@@ -9,6 +9,7 @@ import { describeSfx, renderSong, scheduleVoices } from '../kits/audio-kit/index
 export const PALLET_SFX = Object.freeze({
   jump: (v) => { v({ src: 'square', dur: 0.13, gain: 0.12, f: [300, 720], filters: [{ type: 'lp', f: 2800, q: 0.7 }] }); v({ src: 'triangle', dur: 0.13, gain: 0.1, f: [150, 360] }); },
   climb: (v) => v({ src: 'triangle', dur: 0.06, gain: 0.12, f: [880, 660] }), // a rung clank
+  attack: (v) => { v({ src: 'noise', dur: 0.08, gain: 0.08, f: [2400, 900] }); },
   smash: (v) => {
     v({ src: 'sine', dur: 0.2, gain: 0.35, f: [150, 45] });                                                  // thump
     v({ src: 'noise', dur: 0.3, gain: 0.22, f: 1, filters: [{ type: 'lp', f: [2400, 400], q: 0.8 }] });     // fibre burst

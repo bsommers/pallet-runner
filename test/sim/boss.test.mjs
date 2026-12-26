@@ -89,9 +89,13 @@ function roostGame(x, state, castId) {
   return s;
 }
 
-test('BS-08 touching him while he recovers is a bop, not a death', () => {
-  const s = roostGame(360 + BOSS_W / 2, 'recover');
-  const ev = step(s, DT, {});
+test('BS-08 a strike while he recovers is a bop; merely touching him then does nothing', () => {
+  const touch = roostGame(360 + BOSS_W / 2, 'recover');
+  step(touch, DT, {});
+  assert.equal(touch.boss.hp, 3); assert.equal(touch.outcome, null);
+  const s = roostGame(360 + 40, 'recover');
+  s.facing = -1;
+  const ev = step(s, DT, { attackPressed: true });
   assert.ok(ev.includes('bop')); assert.equal(s.boss.hp, 2); assert.equal(s.outcome, null);
 });
 
@@ -111,8 +115,9 @@ test('BS-10 the third bop wins with reason boss-defeated; reaching the roost alo
   const s = roostGame(470, 'idle');
   step(s, DT, {});
   assert.equal(s.outcome, null, 'standing on the boss tier is not a win');
-  s.boss.hp = 1; s.boss.state = 'recover'; s.body.x = s.boss.x;
-  const ev = step(s, DT, {});
+  s.boss.hp = 1; s.boss.state = 'recover';
+  s.strikeCd = 0; s.body.x = s.boss.x + 20; s.facing = -1;
+  const ev = step(s, DT, { attackPressed: true });
   assert.deepEqual(s.outcome, { win: true, reason: 'boss-defeated' }); assert.ok(ev.includes('win')); assert.ok(s.score > 0);
 });
 
@@ -123,17 +128,28 @@ test('BS-11 snapshot carries the boss view and swatted drums as hazards', () => 
   assert.equal(s.goalKind, 'defeat-boss');
   assert.equal(s.boss.kind, 'orochi'); assert.equal(s.boss.hp, 3); assert.equal(s.boss.phase, 1);
   assert.ok(s.hazards.some((h) => h.kind === 'swat-drum' && h.range === null));
-  assert.equal(createGame({}).snapshot().boss, null, 'the aisle has no boss');
+  assert.equal(createGame({}).snapshot().boss.hp, 2, 'the aisle has a shorter fight');
 });
 
 test('BS-12 the bot beats Orochi with every runner, deterministically', () => {
   for (const castId of ['neo', 'kiko', 'benkai']) {
     const runs = [1, 2].map(() => {
       const g = createGame({ level: BOSS_STAGE, castId }), bot = createBot({ seed: 1 });
-      for (let i = 0; i < 150 / DT && !g.outcome; i++) g.update(DT, bot.decide(g));
+      for (let i = 0; i < BOSS_STAGE.timeLimitSec / DT && !g.outcome; i++) g.update(DT, bot.decide(g));
       return { outcome: g.outcome, t: g.t };
     });
     assert.deepEqual(runs[0].outcome, { win: true, reason: 'boss-defeated' }, castId);
     assert.deepEqual(runs[0], runs[1]);
+  }
+});
+
+test('BS-13 a strike breaks a tan drum ahead, not a red one, and not from a ladder', () => {
+  const drum = (smashable) => ({ x: 430, y: roost.y, w: 14, h: 12, dir: -1, speed: 0, vy: 0, falling: false, dist: 0, smashable, dead: false });
+  for (const [smashable, mode, broken] of [[true, 'ground', true], [false, 'ground', false], [true, 'climb', false]]) {
+    const s = roostGame(400, 'idle'), d = drum(smashable);
+    s.body.mode = mode; s.swatDrums = [d];
+    if (mode === 'climb') s.body.ladder = s.ladders[0];
+    step(s, DT, { attackPressed: true });
+    assert.equal(d.dead, broken, `${smashable} ${mode}`);
   }
 });

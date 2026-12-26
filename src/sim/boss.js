@@ -4,7 +4,7 @@
 // The fight: Orochi sits on the stage's boss tier (the roost) at one of two perches and loops
 //   idle -> tell (tail twitch: the warning) -> swat (a drum leaves his paw) -> recover (off guard) -> idle ...
 // Touching him while he is idle, telling or swatting is a hit on the player. Touching him while he recovers
-// (standing on the roost, not on a ladder) is a bop: hp-1, he is hurt for a moment, then he leaps to the other
+// with a strike (src/sim/game.js) is a bop: hp-1, he is hurt for a moment, then he leaps to the other
 // perch. Three bops win. Each bop moves him to the next phase: shorter idle and tell, faster drums, and from
 // phase 2 on he aims at the player instead of the nearer edge. In phase 3 he swats with both paws: two drums,
 // one each way.
